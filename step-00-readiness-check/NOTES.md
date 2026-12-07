@@ -9,7 +9,7 @@
 
 | Check | Passed? | What I read |
 | --- | --- | --- |
-| 1. Git and GitHub | Pending: I will confirm after I push and see the tag on GitHub | 15.1 Git through the agent,"What does git keep?" |
+| 1. Git and GitHub | Yes,I pushed and see the tag on GitHub | 15.1 Git through the agent,"What does git keep?" |
 | 2. The terminal | Yes, on the first try | Nothing |
 | 3. Reading TypeScript | Yes, on the third try | 14.4 Data models and schemas, "What is a schema?" |
 | 4. HTTP, JSON and APIs | Yes | Nothing |
