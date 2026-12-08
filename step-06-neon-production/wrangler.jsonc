@@ -1,0 +1,32 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-08",
+	// Better Auth and the MCP SDK must share one Zod runtime.
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"secrets": {
+		"required": [
+			"BETTER_AUTH_SECRET"
+		]
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.bhairaed636.workers.dev"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "8ddb8a69-3204-495a-8a98-5f6831e87cc4",
+			"migrations_dir": "migrations"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "faacf4ee5fe14fc7b8dcce36f37027da"
+		}
+	]
+}
