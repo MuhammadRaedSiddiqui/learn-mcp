@@ -1,0 +1,38 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/local.mjs dev",
+    "deploy": "wrangler deploy",
+    "test": "node scripts/test.mjs",
+    "test:neon": "node scripts/test.mjs",
+    "typecheck": "node scripts/local.mjs types && tsc",
+    "db:migrate:local": "node scripts/local.mjs migrate",
+    "db:generate": "auth generate --config ./auth.schema.ts --yes",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "migrate:all": "node scripts/migrate-all.mjs",
+    "seed": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "pg": "^8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "^8.23.1",
+    "auth": "1.7.30",
+    "embedded-postgres": "19.0.0-beta.20",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}
