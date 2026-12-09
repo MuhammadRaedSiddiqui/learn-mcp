@@ -1,0 +1,21 @@
+{
+  "asOf": "2026-12-09",
+  "dimensions": 1024,
+  "passages": 1000,
+  "vectorBytesPerPassage": 4104,
+  "vectorPayloadBytes": 4104000,
+  "vectorPayloadMiB": 3.91387939453125,
+  "assumedTokensPerPassage": 100,
+  "inputTokens": 100000,
+  "usdPerMillionInputTokens": 0.0118,
+  "estimatedEmbeddingUSD": 0.00118,
+  "neuronsPerMillionInputTokens": 1075,
+  "estimatedNeurons": 107.5,
+  "dailyFreeNeurons": 10000,
+  "scope": "Vector payload excludes text, row/TOAST metadata, primary keys and HNSW graph storage; inference estimate excludes Workers/Neon fees and query embeddings.",
+  "sources": [
+    "https://github.com/pgvector/pgvector#vector-type",
+    "https://developers.cloudflare.com/workers-ai/models/bge-m3/",
+    "https://developers.cloudflare.com/workers-ai/platform/pricing/"
+  ]
+}

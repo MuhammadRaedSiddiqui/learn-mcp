@@ -1,0 +1,357 @@
+{
+  "stage": "before-index",
+  "comparison": [
+    {
+      "id": "P1",
+      "company": "shared",
+      "question": "Do you have product 701?",
+      "code": "701",
+      "expected": 701,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 701,
+          "similarity": 0.36845196910090383
+        }
+      ],
+      "words": [
+        {
+          "productId": 701,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    },
+    {
+      "id": "P2",
+      "company": "shared",
+      "question": "Show me item 701.",
+      "code": "701",
+      "expected": 701,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 701,
+          "similarity": 0.43203544417445894
+        }
+      ],
+      "words": [
+        {
+          "productId": 701,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    },
+    {
+      "id": "P3",
+      "company": "enterprise",
+      "question": "Can I order 801?",
+      "code": "801",
+      "expected": 801,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 801,
+          "similarity": 0.37283332236942246
+        }
+      ],
+      "words": [
+        {
+          "productId": 801,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    }
+  ],
+  "hybridAdded": false,
+  "hybridReason": "No observed improvement over semantic retrieval in these three questions. Each company has only one product, so this comparison cannot establish a useful ranking advantage.",
+  "plans": [
+    {
+      "company": "shared",
+      "kind": "policy",
+      "tenantRows": 6,
+      "vectorIndexUsed": false,
+      "planningMs": 0.448,
+      "executionMs": 0.281,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 3,
+        "totalCost": 17.71,
+        "sharedHitBlocks": 62,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 3,
+            "totalCost": 17.71,
+            "sharedHitBlocks": 62,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 6,
+                "totalCost": 17.7,
+                "sharedHitBlocks": 59,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Nested Loop",
+                    "estimatedRows": 1,
+                    "actualRows": 6,
+                    "totalCost": 17.69,
+                    "sharedHitBlocks": 8,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Bitmap Heap Scan",
+                        "relation": "policy_documents",
+                        "estimatedRows": 1,
+                        "actualRows": 3,
+                        "rowsRemovedByFilter": 0,
+                        "totalCost": 9.51,
+                        "sharedHitBlocks": 2,
+                        "sharedReadBlocks": 0,
+                        "children": [
+                          {
+                            "type": "Bitmap Index Scan",
+                            "index": "policy_documents_pkey",
+                            "estimatedRows": 2,
+                            "actualRows": 3,
+                            "totalCost": 4.16,
+                            "sharedHitBlocks": 1,
+                            "sharedReadBlocks": 0,
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Index Scan",
+                        "relation": "policy_passages",
+                        "index": "policy_passages_pkey",
+                        "estimatedRows": 1,
+                        "actualRows": 2,
+                        "totalCost": 8.17,
+                        "sharedHitBlocks": 6,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "shared",
+      "kind": "product",
+      "tenantRows": 1,
+      "vectorIndexUsed": false,
+      "planningMs": 0.089,
+      "executionMs": 0.14,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 1,
+        "totalCost": 9.54,
+        "sharedHitBlocks": 29,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 1,
+            "totalCost": 9.54,
+            "sharedHitBlocks": 29,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 1,
+                "totalCost": 9.52,
+                "sharedHitBlocks": 29,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Bitmap Heap Scan",
+                    "relation": "products",
+                    "estimatedRows": 1,
+                    "actualRows": 1,
+                    "rowsRemovedByFilter": 0,
+                    "totalCost": 9.51,
+                    "sharedHitBlocks": 2,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Bitmap Index Scan",
+                        "index": "products_pkey",
+                        "estimatedRows": 2,
+                        "actualRows": 1,
+                        "totalCost": 4.16,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "enterprise",
+      "kind": "policy",
+      "tenantRows": 6,
+      "vectorIndexUsed": false,
+      "planningMs": 0.474,
+      "executionMs": 0.259,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 3,
+        "totalCost": 17.71,
+        "sharedHitBlocks": 62,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 3,
+            "totalCost": 17.71,
+            "sharedHitBlocks": 62,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 6,
+                "totalCost": 17.7,
+                "sharedHitBlocks": 59,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Nested Loop",
+                    "estimatedRows": 1,
+                    "actualRows": 6,
+                    "totalCost": 17.69,
+                    "sharedHitBlocks": 8,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Bitmap Heap Scan",
+                        "relation": "policy_documents",
+                        "estimatedRows": 1,
+                        "actualRows": 3,
+                        "rowsRemovedByFilter": 0,
+                        "totalCost": 9.51,
+                        "sharedHitBlocks": 2,
+                        "sharedReadBlocks": 0,
+                        "children": [
+                          {
+                            "type": "Bitmap Index Scan",
+                            "index": "policy_documents_pkey",
+                            "estimatedRows": 2,
+                            "actualRows": 3,
+                            "totalCost": 4.16,
+                            "sharedHitBlocks": 1,
+                            "sharedReadBlocks": 0,
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Index Scan",
+                        "relation": "policy_passages",
+                        "index": "policy_passages_pkey",
+                        "estimatedRows": 1,
+                        "actualRows": 2,
+                        "totalCost": 8.17,
+                        "sharedHitBlocks": 6,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "enterprise",
+      "kind": "product",
+      "tenantRows": 1,
+      "vectorIndexUsed": false,
+      "planningMs": 0.102,
+      "executionMs": 0.156,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 1,
+        "totalCost": 9.54,
+        "sharedHitBlocks": 29,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 1,
+            "totalCost": 9.54,
+            "sharedHitBlocks": 29,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 1,
+                "totalCost": 9.52,
+                "sharedHitBlocks": 29,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Bitmap Heap Scan",
+                    "relation": "products",
+                    "estimatedRows": 1,
+                    "actualRows": 1,
+                    "rowsRemovedByFilter": 0,
+                    "totalCost": 9.51,
+                    "sharedHitBlocks": 2,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Bitmap Index Scan",
+                        "index": "products_pkey",
+                        "estimatedRows": 2,
+                        "actualRows": 1,
+                        "totalCost": 4.16,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

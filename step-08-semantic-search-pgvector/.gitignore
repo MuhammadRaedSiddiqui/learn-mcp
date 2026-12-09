@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+# Contains WORKERS_AI_API_TOKEN; never let Wrangler load it implicitly.
+.env.workers-ai
+coverage/
+.test-accounts.local
