@@ -1,0 +1,56 @@
+// Dedicated Step 10 D1, KV and Hyperdrive resource IDs.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-10",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"rules": [
+		{
+			"type": "Text",
+			"globs": [
+				"**/*.html",
+				"**/*.md"
+			],
+			"fallthrough": true
+		}
+	],
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"secrets": {
+		"required": [
+			"BETTER_AUTH_SECRET"
+		]
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-10.bhairaed636.workers.dev",
+		"EMBEDDER": "workers-ai"
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-10-auth",
+			"database_id": "e602e0c7-442d-4596-9906-a1c262e1d23b",
+			"migrations_dir": "migrations"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_KV",
+			"id": "e61cf036ad154f778cec4ae2b824b4dd"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "034444a968994e5fa5a5500fb28d9115"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "28c99a9524d14f83a4e24453e971ccfd"
+		}
+	]
+}
