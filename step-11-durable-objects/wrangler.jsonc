@@ -1,0 +1,71 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-11",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"rules": [
+		{
+			"type": "Text",
+			"globs": [
+				"**/*.html",
+				"**/*.md"
+			],
+			"fallthrough": true
+		}
+	],
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"secrets": {
+		"required": [
+			"BETTER_AUTH_SECRET"
+		]
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.bhairaed636.workers.dev",
+		"EMBEDDER": "workers-ai"
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-11-auth",
+			"database_id": "415b67eb-ce8b-4efb-8eb8-3913e9aa8463",
+			"migrations_dir": "migrations"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_KV",
+			"id": "94e55a29a26e4e1f8a9a7420ce64274d"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "034444a968994e5fa5a5500fb28d9115"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "28c99a9524d14f83a4e24453e971ccfd"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"UserState"
+			]
+		}
+	]
+}
