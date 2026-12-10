@@ -1,0 +1,98 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-12",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-10",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.html",
+        "**/*.md"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET"
+    ]
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-12.bhairaed636.workers.dev",
+    "EMBEDDER": "workers-ai"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-12-auth",
+      "database_id": "7b6ceeda-4d1b-4c2b-958f-4f3f355bfa15",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_KV",
+      "id": "2c62fcaea58045cdaac60611e704e918"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "6deb65f69e824a9e924dca7af4be3982"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "c122572575614b39a372de45a4cad25b"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    }
+  ],
+  // Five messages contain at most 250 rows; low concurrency protects Neon.
+    // Main: wait at most 5 seconds, retry temporary failures 3 times, then use DLQ.
+    // DLQ: serialize bookkeeping and allow 10 retries if the database is down.
+    "queues": {
+    "consumers": [
+      {
+        "max_concurrency": 2,
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_batch_timeout": 5,
+        "max_batch_size": 5,
+        "max_retries": 3,
+        "queue": "learn-mcp-step-12-order-imports"
+      },
+      {
+        "max_retries": 10,
+        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_concurrency": 1,
+        "max_batch_size": 5
+      }
+    ],
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-12-order-imports"
+      }
+    ]
+  }
+}
