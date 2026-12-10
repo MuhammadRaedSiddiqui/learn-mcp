@@ -1,0 +1,37 @@
+import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
+import { withLocalTenancy } from './local-tenancy-test.mjs';
+import { withErrorReporting } from './database.mjs';
+import { checkMigrationUpgrade } from './check-migration-upgrade.mjs';
+import { checkStep09Demo } from './check-step09-demo.mjs';
+
+await withErrorReporting(async () => {
+  const files = process.argv.slice(2);
+  if (files.some(file => !/^test\/[a-z0-9_/-]+\.test\.ts$/i.test(file))) {
+    throw new Error('Optional arguments must be test/*.test.ts file paths. Tests always use disposable local databases.');
+  }
+  await checkMigrationUpgrade();
+  await checkStep09Demo();
+  await withLocalTenancy(async ({ sharedConnector, enterpriseConnector, testTenant }) => {
+    const env = { ...process.env, STEP09_TEST_CONNECTOR: sharedConnector,
+      STEP09_TEST_ENTERPRISE_CONNECTOR: enterpriseConnector, STEP09_TEST_TENANT: testTenant,
+      WRANGLER_SEND_METRICS: 'false', WRANGLER_LOG_PATH: resolve('.wrangler/logs') };
+    for (const key of Object.keys(env)) if (/^NEON_|^WORKERS_AI_API_TOKEN$|HYPERDRIVE_LOCAL/.test(key)) delete env[key];
+    // Asynchronous spawn lets local socket servers service requests.
+    const code = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...files], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => {
+        process.stdout.write(chunk.toString().replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[local database]'));
+      });
+      child.on('error', reject);
+      child.on('exit', resolve);
+    });
+    if (code !== 0) process.exitCode = 1;
+  }).catch(error => {
+    // This harness uses generated local fixtures only. Never expose URLs, even
+    // when a socket or PostgreSQL setup error includes one in its message.
+    if (error?.name !== 'MigrationQueryError') console.error('Local harness setup:',
+      String(error?.message ?? 'unknown error').replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[local database]'));
+    throw error;
+  });
+});

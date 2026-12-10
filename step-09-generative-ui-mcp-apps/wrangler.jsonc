@@ -1,0 +1,55 @@
+// Step 09 resource IDs; Hyperdrive query caching verified disabled.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-09",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-09",
+	"rules": [
+		{
+			"type": "Text",
+			"globs": [
+				"**/*.html"
+			],
+			"fallthrough": true
+		}
+	],
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"secrets": {
+		"required": [
+			"BETTER_AUTH_SECRET"
+		]
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-09.bhairaed636.workers.dev",
+		"EMBEDDER": "workers-ai"
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-09-auth",
+			"database_id": "dec176fc-d216-4734-a8cc-1fb2bb9dc28d",
+			"migrations_dir": "migrations"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "TENANT_KV",
+			"id": "8a8aa314b81144d49e6d22f748bb1a7d"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "16afe1c7cf5049d5b1ce632f41c2f8c4"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "6933cf8093514e4ca187677c0668b238"
+		}
+	]
+}

@@ -1,0 +1,373 @@
+{
+  "stage": "after-index",
+  "comparison": [
+    {
+      "id": "P1",
+      "company": "shared",
+      "question": "Do you have product 701?",
+      "code": "701",
+      "expected": 701,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 701,
+          "similarity": 0.36845196910090383
+        }
+      ],
+      "words": [
+        {
+          "productId": 701,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    },
+    {
+      "id": "P2",
+      "company": "shared",
+      "question": "Show me item 701.",
+      "code": "701",
+      "expected": 701,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 701,
+          "similarity": 0.43203544417445894
+        }
+      ],
+      "words": [
+        {
+          "productId": 701,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    },
+    {
+      "id": "P3",
+      "company": "enterprise",
+      "question": "Can I order 801?",
+      "code": "801",
+      "expected": 801,
+      "catalogSize": 1,
+      "semantic": [
+        {
+          "productId": 801,
+          "similarity": 0.37283332236942246
+        }
+      ],
+      "words": [
+        {
+          "productId": 801,
+          "rank": 0.1
+        }
+      ],
+      "semanticHit": true,
+      "wordHit": true
+    }
+  ],
+  "hybridAdded": false,
+  "hybridReason": "No observed improvement over semantic retrieval in these three questions. Each company has only one product, so this comparison cannot establish a useful ranking advantage.",
+  "plans": [
+    {
+      "company": "shared",
+      "kind": "policy",
+      "tenantRows": 6,
+      "indexes": [
+        {
+          "indexname": "policy_passages_embedding_hnsw",
+          "indexdef": "CREATE INDEX policy_passages_embedding_hnsw ON sales.policy_passages USING hnsw (embedding vector_cosine_ops)"
+        },
+        {
+          "indexname": "products_description_embedding_hnsw",
+          "indexdef": "CREATE INDEX products_description_embedding_hnsw ON sales.products USING hnsw (description_embedding vector_cosine_ops)"
+        }
+      ],
+      "vectorIndexUsed": false,
+      "planningMs": 1.551,
+      "executionMs": 0.254,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 3,
+        "actualRows": 3,
+        "totalCost": 2.33,
+        "sharedHitBlocks": 56,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 6,
+            "actualRows": 3,
+            "totalCost": 2.34,
+            "sharedHitBlocks": 56,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 6,
+                "actualRows": 6,
+                "totalCost": 2.25,
+                "sharedHitBlocks": 53,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Hash Join",
+                    "estimatedRows": 6,
+                    "actualRows": 6,
+                    "totalCost": 2.2,
+                    "sharedHitBlocks": 2,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Seq Scan",
+                        "relation": "policy_passages",
+                        "estimatedRows": 6,
+                        "actualRows": 6,
+                        "rowsRemovedByFilter": 0,
+                        "totalCost": 1.07,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      },
+                      {
+                        "type": "Hash",
+                        "estimatedRows": 3,
+                        "actualRows": 3,
+                        "totalCost": 1.04,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": [
+                          {
+                            "type": "Seq Scan",
+                            "relation": "policy_documents",
+                            "estimatedRows": 3,
+                            "actualRows": 3,
+                            "rowsRemovedByFilter": 0,
+                            "totalCost": 1.04,
+                            "sharedHitBlocks": 1,
+                            "sharedReadBlocks": 0,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "shared",
+      "kind": "product",
+      "tenantRows": 1,
+      "indexes": [
+        {
+          "indexname": "policy_passages_embedding_hnsw",
+          "indexdef": "CREATE INDEX policy_passages_embedding_hnsw ON sales.policy_passages USING hnsw (embedding vector_cosine_ops)"
+        },
+        {
+          "indexname": "products_description_embedding_hnsw",
+          "indexdef": "CREATE INDEX products_description_embedding_hnsw ON sales.products USING hnsw (description_embedding vector_cosine_ops)"
+        }
+      ],
+      "vectorIndexUsed": false,
+      "planningMs": 0.177,
+      "executionMs": 0.146,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 1,
+        "totalCost": 1.3,
+        "sharedHitBlocks": 28,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 1,
+            "totalCost": 1.3,
+            "sharedHitBlocks": 28,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 1,
+                "totalCost": 1.28,
+                "sharedHitBlocks": 28,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Seq Scan",
+                    "relation": "products",
+                    "estimatedRows": 1,
+                    "actualRows": 1,
+                    "rowsRemovedByFilter": 17,
+                    "totalCost": 1.27,
+                    "sharedHitBlocks": 1,
+                    "sharedReadBlocks": 0,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "enterprise",
+      "kind": "policy",
+      "tenantRows": 6,
+      "indexes": [
+        {
+          "indexname": "policy_passages_embedding_hnsw",
+          "indexdef": "CREATE INDEX policy_passages_embedding_hnsw ON sales.policy_passages USING hnsw (embedding vector_cosine_ops)"
+        },
+        {
+          "indexname": "products_description_embedding_hnsw",
+          "indexdef": "CREATE INDEX products_description_embedding_hnsw ON sales.products USING hnsw (description_embedding vector_cosine_ops)"
+        }
+      ],
+      "vectorIndexUsed": false,
+      "planningMs": 1.432,
+      "executionMs": 0.223,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 3,
+        "actualRows": 3,
+        "totalCost": 2.33,
+        "sharedHitBlocks": 56,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 6,
+            "actualRows": 3,
+            "totalCost": 2.34,
+            "sharedHitBlocks": 56,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 6,
+                "actualRows": 6,
+                "totalCost": 2.25,
+                "sharedHitBlocks": 53,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Hash Join",
+                    "estimatedRows": 6,
+                    "actualRows": 6,
+                    "totalCost": 2.2,
+                    "sharedHitBlocks": 2,
+                    "sharedReadBlocks": 0,
+                    "children": [
+                      {
+                        "type": "Seq Scan",
+                        "relation": "policy_passages",
+                        "estimatedRows": 6,
+                        "actualRows": 6,
+                        "rowsRemovedByFilter": 0,
+                        "totalCost": 1.07,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": []
+                      },
+                      {
+                        "type": "Hash",
+                        "estimatedRows": 3,
+                        "actualRows": 3,
+                        "totalCost": 1.04,
+                        "sharedHitBlocks": 1,
+                        "sharedReadBlocks": 0,
+                        "children": [
+                          {
+                            "type": "Seq Scan",
+                            "relation": "policy_documents",
+                            "estimatedRows": 3,
+                            "actualRows": 3,
+                            "rowsRemovedByFilter": 0,
+                            "totalCost": 1.04,
+                            "sharedHitBlocks": 1,
+                            "sharedReadBlocks": 0,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "company": "enterprise",
+      "kind": "product",
+      "tenantRows": 1,
+      "indexes": [
+        {
+          "indexname": "policy_passages_embedding_hnsw",
+          "indexdef": "CREATE INDEX policy_passages_embedding_hnsw ON sales.policy_passages USING hnsw (embedding vector_cosine_ops)"
+        },
+        {
+          "indexname": "products_description_embedding_hnsw",
+          "indexdef": "CREATE INDEX products_description_embedding_hnsw ON sales.products USING hnsw (description_embedding vector_cosine_ops)"
+        }
+      ],
+      "vectorIndexUsed": false,
+      "planningMs": 0.146,
+      "executionMs": 0.126,
+      "plan": {
+        "type": "Limit",
+        "estimatedRows": 1,
+        "actualRows": 1,
+        "totalCost": 1.18,
+        "sharedHitBlocks": 28,
+        "sharedReadBlocks": 0,
+        "children": [
+          {
+            "type": "Sort",
+            "estimatedRows": 1,
+            "actualRows": 1,
+            "totalCost": 1.18,
+            "sharedHitBlocks": 28,
+            "sharedReadBlocks": 0,
+            "children": [
+              {
+                "type": "Result",
+                "estimatedRows": 1,
+                "actualRows": 1,
+                "totalCost": 1.16,
+                "sharedHitBlocks": 28,
+                "sharedReadBlocks": 0,
+                "children": [
+                  {
+                    "type": "Seq Scan",
+                    "relation": "products",
+                    "estimatedRows": 1,
+                    "actualRows": 1,
+                    "rowsRemovedByFilter": 9,
+                    "totalCost": 1.16,
+                    "sharedHitBlocks": 1,
+                    "sharedReadBlocks": 0,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

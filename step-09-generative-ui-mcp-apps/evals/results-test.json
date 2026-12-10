@@ -1,0 +1,485 @@
+{
+  "summary": {
+    "mode": "test",
+    "model": "test-v1",
+    "threshold": 0.1,
+    "foundInTopThree": 10,
+    "answerable": 10,
+    "correctAbstentions": 2,
+    "offTopic": 2,
+    "rawFoundInTopThree": 10,
+    "highestOffTopicSimilarity": 0.0753778300841611,
+    "lowestCorrectHitSimilarity": 0.15309310537021747
+  },
+  "results": [
+    {
+      "id": "S1",
+      "company": "shared",
+      "question": "How big a discount can I give a buyer without getting my manager involved?",
+      "expected": {
+        "document": "discounts",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.2672612687660796
+        },
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.2182179074417332
+        },
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.06299407780170618
+        }
+      ],
+      "returned": [
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.2672612687660796
+        },
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.2182179074417332
+        }
+      ],
+      "expectedScore": 0.2672612687660796,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "S2",
+      "company": "shared",
+      "question": "Who needs to sign off if a customer wants a bigger discount?",
+      "expected": {
+        "document": "discounts",
+        "line": 2
+      },
+      "nearest": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.16366342685600943
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.1336306343830398
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0
+        }
+      ],
+      "returned": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.16366342685600943
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.1336306343830398
+        }
+      ],
+      "expectedScore": 0.16366342685600943,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "S3",
+      "company": "shared",
+      "question": "My customer changed their mind about unused goods. How long have they got to send them back?",
+      "expected": {
+        "document": "returns",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.23836560755391023
+        },
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.10540923826529314
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0
+        }
+      ],
+      "returned": [
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.23836560755391023
+        },
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.10540923826529314
+        }
+      ],
+      "expectedScore": 0.23836560755391023,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "S4",
+      "company": "shared",
+      "question": "A delivery arrived damaged. What do we need from the customer and how soon?",
+      "expected": {
+        "document": "returns",
+        "line": 2
+      },
+      "nearest": [
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.2721655287693343
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.12309148540820491
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.07216878880579403
+        }
+      ],
+      "returned": [
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.2721655287693343
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.12309148540820491
+        }
+      ],
+      "expectedScore": 0.2721655287693343,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "S5",
+      "company": "shared",
+      "question": "Our buyer has an approved business account. When does their bill need to be paid?",
+      "expected": {
+        "document": "credit",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "credit",
+          "line": 1,
+          "similarity": 0.32732685371201886
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.10482848435640635
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.05698028579354453
+        }
+      ],
+      "returned": [
+        {
+          "document": "credit",
+          "line": 1,
+          "similarity": 0.32732685371201886
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.10482848435640635
+        }
+      ],
+      "expectedScore": 0.32732685371201886,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "S6",
+      "company": "shared",
+      "question": "Can you explain why Jupiter has so many moons?",
+      "expected": "abstain",
+      "nearest": [
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.0753778300841611
+        },
+        {
+          "document": "credit",
+          "line": 1,
+          "similarity": 0.0721687802026042
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.0693375182744107
+        }
+      ],
+      "returned": [],
+      "expectedScore": null,
+      "abstained": true,
+      "pass": true
+    },
+    {
+      "id": "E1",
+      "company": "enterprise",
+      "question": "Can I give a small discount myself, or must a manager approve every deal?",
+      "expected": {
+        "document": "discounts",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.30618624054275556
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.25
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.1470870796338235
+        }
+      ],
+      "returned": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.30618624054275556
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.25
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.1470870796338235
+        }
+      ],
+      "expectedScore": 0.25,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "E2",
+      "company": "enterprise",
+      "question": "If a buyer asks for a discount beyond my limit, whose permission do I need?",
+      "expected": {
+        "document": "discounts",
+        "line": 2
+      },
+      "nearest": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.15309310537021747
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.125
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.04902902778637108
+        }
+      ],
+      "returned": [
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0.15309310537021747
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.125
+        }
+      ],
+      "expectedScore": 0.15309310537021747,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "E3",
+      "company": "enterprise",
+      "question": "A customer wants to return unused goods. What is the time limit after delivery?",
+      "expected": {
+        "document": "returns",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.30151127540796385
+        },
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.2222221708960126
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.05892555830770074
+        }
+      ],
+      "returned": [
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.30151127540796385
+        },
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.2222221708960126
+        }
+      ],
+      "expectedScore": 0.30151127540796385,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "E4",
+      "company": "enterprise",
+      "question": "Some goods were damaged in delivery. How quickly should the buyer report it, and what evidence is needed?",
+      "expected": {
+        "document": "returns",
+        "line": 2
+      },
+      "nearest": [
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.41247890442861557
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.21320069274894238
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0.0625
+        }
+      ],
+      "returned": [
+        {
+          "document": "returns",
+          "line": 2,
+          "similarity": 0.41247890442861557
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0.21320069274894238
+        }
+      ],
+      "expectedScore": 0.41247890442861557,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "E5",
+      "company": "enterprise",
+      "question": "When is payment due for a business customer we've already approved for credit?",
+      "expected": {
+        "document": "credit",
+        "line": 1
+      },
+      "nearest": [
+        {
+          "document": "credit",
+          "line": 1,
+          "similarity": 0.20412414049362337
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.19611611114548455
+        },
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0
+        }
+      ],
+      "returned": [
+        {
+          "document": "credit",
+          "line": 1,
+          "similarity": 0.20412414049362337
+        },
+        {
+          "document": "credit",
+          "line": 2,
+          "similarity": 0.19611611114548455
+        }
+      ],
+      "expectedScore": 0.20412414049362337,
+      "abstained": false,
+      "pass": true
+    },
+    {
+      "id": "E6",
+      "company": "enterprise",
+      "question": "How do I replace a laptop battery without losing my files?",
+      "expected": "abstain",
+      "nearest": [
+        {
+          "document": "discounts",
+          "line": 1,
+          "similarity": 0
+        },
+        {
+          "document": "discounts",
+          "line": 2,
+          "similarity": 0
+        },
+        {
+          "document": "returns",
+          "line": 1,
+          "similarity": 0
+        }
+      ],
+      "returned": [],
+      "expectedScore": null,
+      "abstained": true,
+      "pass": true
+    }
+  ]
+}
