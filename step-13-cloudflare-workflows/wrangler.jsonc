@@ -1,0 +1,103 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-13",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-10",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.html",
+        "**/*.md"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET"
+    ]
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-13.gfxposting.workers.dev",
+    "EMBEDDER": "workers-ai"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-13-auth",
+      "database_id": "26db3ee7-78d9-4ee2-bbbc-aafa4c649cfb",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_KV",
+      "id": "2b31eb8663694d0ba1ae77aa1a41f1e7"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "4b51801460494d099623324f341f81c2"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "a642d18264fd45a6865e2593d7fed16c"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    }
+  ],
+  "queues": {
+    "consumers": [
+      {
+        "max_concurrency": 2,
+        "dead_letter_queue": "learn-mcp-step-13-order-imports-dlq",
+        "max_batch_timeout": 5,
+        "max_batch_size": 5,
+        "max_retries": 3,
+        "queue": "learn-mcp-step-13-order-imports"
+      },
+      {
+        "max_retries": 10,
+        "queue": "learn-mcp-step-13-order-imports-dlq",
+        "max_concurrency": 1,
+        "max_batch_size": 5
+      }
+    ],
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-13-order-imports"
+      }
+    ]
+  },
+  "account_id": "be733d0f846d36991583f667e05faa05",
+  "workflows": [
+    {
+      "class_name": "GenerateSalesReport",
+      "binding": "SALES_REPORT",
+      "name": "learn-mcp-step-13-generate-sales-report"
+    }
+  ]
+}

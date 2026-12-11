@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+import { tenantDatabases, connectorUrl, withClient, withErrorReporting } from './database.mjs';
+import { checkAccount, d1Json, cloudflare } from './cloudflare.mjs';
+import { ACCOUNT_ID, targets } from './targets.mjs';
+import { sanitize } from './migration-diagnostics.mjs';
+
+// No fixtures, DDL or data writes. Every Neon connection uses BEGIN READ ONLY.
+// Independent failures are collected; a receipt is issued only if ALL pass.
+await withErrorReporting(async () => {
+  if (process.argv.length !== 2) throw new Error('Usage: node scripts/check-remote-tenancy.mjs');
+  checkAccount();
+  console.log('account: PASS (approved new account).');
+  const t = targets(), urls = tenantDatabases();
+  const config = JSON.parse((await readFile('wrangler.jsonc','utf8')).replace(/^\s*\/\/.*$/gm,''));
+  const results = [];
+  const extraSecrets = [urls.shared,urls.enterprise,connectorUrl(urls.shared),connectorUrl(urls.enterprise)];
+  async function check(tier, name, fn) {
+    try {
+      const detail = await fn();
+      results.push({tier,check:name,status:'PASS',detail:detail??''});
+      console.log(`${tier}: ${name} PASS${detail?` (${detail})`:''}.`);
+      return true;
+    } catch(error) {
+      const reason = sanitize(error?.message ?? 'Unknown check failure',extraSecrets);
+      const code = typeof error?.code==='string' && /^[A-Z0-9_]+$/.test(error.code)?` ${error.code}`:'';
+      results.push({tier,check:name,status:'FAIL',reason});
+      console.error(`${tier}: ${name} FAIL${code}: ${reason}`);
+      return false;
+    }
+  }
+  const companies = d1Json(`SELECT t.org_id,t.tier,t.database_binding,o.slug,
+    (SELECT count(*) FROM member m WHERE m.organizationId=t.org_id AND m.role='admin') AS admins,
+    (SELECT count(*) FROM member m WHERE m.organizationId=t.org_id AND m.role='member') AS members
+    FROM tenants t JOIN organization o ON o.id=t.org_id
+    WHERE o.slug IN ('stockroom-shared','stockroom-enterprise')`);
+  const tables = ['customers','categories','products','orders','order_items','company_settings',
+    'company_playbook_settings','policy_documents','policy_passages','imports','import_rows',
+    'report_runs','report_pages','reports'].map(n=>`sales.${n}`).concat('staging.flat_sales');
+  for (const tier of ['shared','enterprise']) {
+    const database = tier==='shared'?'neondb':'stockroom_enterprise';
+    const binding = tier==='shared'?'HYPERDRIVE':'HYPERDRIVE_ENTERPRISE';
+    const own = companies.find(c=>c.tier===tier), foreign = companies.find(c=>c.tier!==tier);
+    const routeOK = await check(tier,'seeded D1 tenant',async()=>{
+      assert.equal(companies.length,2,'Both seeded D1 companies are required.');
+      assert.ok(own && foreign && own.org_id!==foreign.org_id,'Two different seeded company IDs are required.');
+      assert.equal(own.slug,tier==='shared'?'stockroom-shared':'stockroom-enterprise');
+      assert.equal(own.database_binding,binding,'Company database route must match its tier.');
+      assert.ok(own.admins>=1,'Company needs an admin.');
+      if(tier==='shared')assert.ok(own.members>=1,'Shared company needs its member.');
+      return 'company, roles and route verified';
+    });
+    await check(tier,'Hyperdrive origin',async()=>{
+      const id = config.hyperdrive.find(h=>h.binding===binding)?.id;
+      assert.match(id??'',/^[a-f0-9]{32}$/,'Hyperdrive ID must be configured.');
+      const raw = cloudflare(['hyperdrive','get',id]);
+      const hd = JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+      const host = hd.origin?.host;
+      const publicHost = typeof host==='string' && /^[a-z0-9.-]{1,253}$/i.test(host)?host:'[invalid hostname]';
+      console.log(`${tier}: actual Hyperdrive host ${publicHost}; direct=${typeof host==='string'&&!/-pooler(?=\.)/i.test(host)?'yes':'no'}.`);
+      const issues=[];
+      if(host!==t.neonHost)issues.push('origin host does not equal the validated direct host');
+      if(typeof host!=='string'||/-pooler(?=\.)/i.test(host))issues.push('origin must be direct, without -pooler');
+      if(hd.origin?.database!==database)issues.push('origin database does not match '+database);
+      if(hd.origin?.user!=='learn_mcp_step_13_connector')issues.push('origin user is not the restricted Step 13 connector');
+      if(hd.caching?.disabled!==true)issues.push('query caching is not disabled');
+      assert.equal(issues.length,0,issues.join('; '));
+      return 'validated direct host, database, restricted connector and caching disabled';
+    });
+    await check(tier,'migration ledger',async()=>withClient(urls[tier],async db=>{
+      await db.query('BEGIN READ ONLY');
+      const actual=new Map((await db.query('SELECT filename,checksum FROM public.schema_migrations')).rows.map(r=>[r.filename,r.checksum]));
+      const names=(await readdir('db/migrations')).filter(n=>/^\d{3}_.*\.sql$/.test(n)).sort();
+      for(const name of names) {
+        const source=(await readFile(`db/migrations/${name}`,'utf8')).replace(/\r\n/g,'\n');
+        assert.equal(actual.get(name),createHash('sha256').update(source).digest('hex'),`Migration ${name} must match.`);
+      }
+      await db.query('COMMIT');
+      return `${names.length} source checksums match (001–015)`;
+    }));
+    await check(tier,'connector connection',async()=>withClient(connectorUrl(urls[tier]),async db=>{
+      await db.query('BEGIN READ ONLY');
+      // Savepoints isolate failed SQL checks without modifying persisted data.
+      const sqlCheck=(name,fn)=>check(tier,name,async()=>{
+        await db.query('SAVEPOINT remote_check');
+        try { const value=await fn(); await db.query('RELEASE SAVEPOINT remote_check'); return value; }
+        catch(error) { await db.query('ROLLBACK TO SAVEPOINT remote_check'); await db.query('RELEASE SAVEPOINT remote_check'); throw error; }
+      });
+      await sqlCheck('connector privileges',async()=>{
+        const {rows:[r]}=await db.query('SELECT current_user AS name,rolcanlogin,rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolinherit,rolreplication FROM pg_roles WHERE rolname=current_user');
+        assert.equal(r.name,'learn_mcp_step_13_connector'); assert.equal(r.rolcanlogin,true);
+        for(const flag of ['rolsuper','rolbypassrls','rolcreatedb','rolcreaterole','rolinherit','rolreplication'])assert.equal(r[flag],false,`Connector ${flag} must be false.`);
+        assert.equal((await db.query('SELECT count(*)::integer AS n FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname=current_user)')).rows[0].n,0,'Connector must have no role memberships.');
+        return 'restricted login, no elevated flags or memberships';
+      });
+      await sqlCheck('current database',async()=>{
+        assert.equal((await db.query('SELECT current_database() AS name')).rows[0].name,database);
+        return database;
+      });
+      await sqlCheck('forced RLS',async()=>{
+        await db.query("SELECT set_config('app.tenant_id','',true)");
+        const discovered=(await db.query("SELECT n.nspname||'.'||c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('sales','staging') AND c.relkind IN ('r','p')")).rows.map(r=>r.name).sort();
+        assert.deepEqual(discovered,[...tables].sort(),'Every business table must be covered.');
+        for(const table of tables) {
+          const {rows:[p]}=await db.query('SELECT relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid=$1::regclass',[table]);
+          assert.ok(p?.relrowsecurity&&p.relforcerowsecurity,`ENABLE and FORCE RLS required on ${table}.`);
+          assert.equal((await db.query(`SELECT count(*)::integer AS n FROM ${table}`)).rows[0].n,0,`No tenant must expose no rows from ${table}.`);
+        }
+        return `all ${tables.length} sales/staging tables enabled, forced, hidden without tenant`;
+      });
+      if(routeOK) {
+        await sqlCheck('seeded Neon tenant',async()=>{
+          await db.query("SELECT set_config('app.tenant_id',$1,true)",[own.org_id]);
+          const rows=(await db.query('SELECT org_id FROM sales.orders')).rows;
+          assert.ok(rows.length>=11,'Expected base and demo orders.');
+          assert.ok(rows.every(r=>r.org_id===own.org_id),'Only own-company orders may be visible.');
+          return `${rows.length} own-company orders`;
+        });
+        await sqlCheck('foreign sentinels',async()=>{
+          await db.query("SELECT set_config('app.tenant_id',$1,true)",[own.org_id]);
+          assert.equal((await db.query('SELECT count(*)::integer AS n FROM sales.orders WHERE org_id=$1',[foreign.org_id])).rows[0].n,0,'Foreign company must be hidden.');
+          assert.equal((await db.query("SELECT count(*)::integer AS n FROM sales.orders WHERE org_id='demo'")).rows[0].n,0,'Demo sentinel must be hidden.');
+          await db.query("SELECT set_config('app.tenant_id','demo',true)");
+          const n=(await db.query('SELECT count(*)::integer AS n FROM sales.orders')).rows[0].n;
+          assert.ok(n>0,'Demo sentinel must actually contain rows.');
+          return `foreign company/demo hidden; populated sentinel has ${n} orders`;
+        });
+        await sqlCheck('embeddings',async()=>{
+          await db.query("SELECT set_config('app.tenant_id',$1,true)",[own.org_id]);
+          const products=(await db.query('SELECT count(*)::integer AS n FROM sales.products')).rows[0].n;
+          const vectors=(await db.query("SELECT count(*)::integer AS n FROM sales.products WHERE description_embedding IS NOT NULL AND description_embedding_model='@cf/baai/bge-m3'")).rows[0].n;
+          assert.ok(products>0); assert.equal(vectors,products,'Every seeded product must have a real model vector.');
+          const docs=(await db.query('SELECT document_id,embedding_model FROM sales.policy_documents ORDER BY document_id')).rows;
+          assert.deepEqual(docs.map(r=>r.document_id),['credit','discounts','returns']);
+          assert.ok(docs.every(r=>r.embedding_model==='@cf/baai/bge-m3'));
+          const passages=(await db.query('SELECT document_id,count(*)::integer AS n FROM sales.policy_passages GROUP BY document_id ORDER BY document_id')).rows;
+          assert.deepEqual(passages.map(r=>r.document_id),['credit','discounts','returns']);
+          assert.ok(passages.every(r=>r.n>0));
+          return `${vectors}/${products} product vectors, 3 policies, ${passages.reduce((n,r)=>n+r.n,0)} vector passages`;
+        });
+      }
+      await db.query('COMMIT');
+      return 'read-only SQL checks completed';
+    }));
+  }
+  const failures=results.filter(r=>r.status==='FAIL');
+  console.log(`Remote checks: ${results.length-failures.length} passed, ${failures.length} failed.`);
+  if(failures.length) {
+    console.error('Deployment receipt NOT written: remote checks failed.');
+    process.exitCode=1;
+    return;
+  }
+  await mkdir('.wrangler',{recursive:true});
+  await writeFile('.wrangler/remote-checks.json',JSON.stringify({passed:true,accountId:ACCOUNT_ID,host:t.neonHost,
+    projectId:t.neonProjectId,branchId:t.neonRootBranchId,checkedAt:Date.now(),
+    resourceIds:[...config.d1_databases.map(x=>x.database_id),...config.kv_namespaces.map(x=>x.id),...config.hyperdrive.map(x=>x.id)]},null,2));
+  console.log('Deployment receipt written: .wrangler/remote-checks.json. No deployment performed.');
+});
