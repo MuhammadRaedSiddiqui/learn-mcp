@@ -6,6 +6,7 @@ import { resolveTenant, tenant, tenantContext } from '../src/tenant';
 import { startTaskReport } from '../src/reports';
 import * as reports from '../src/reports';
 import { forTenant } from '../src/postgres';
+import * as postgres from '../src/postgres';
 import { ReportCancelled, reportToolResult, type ReportParams } from '../src/report-schema';
 import { TASK_EXTENSION } from '../src/tasks';
 
@@ -68,6 +69,66 @@ beforeEach(async () => {
   await env.AUTH_DB.prepare("UPDATE tenants SET tier='enterprise',database_binding='HYPERDRIVE_ENTERPRISE' WHERE org_id=?").bind(other).run();
 });
 afterEach(() => vi.restoreAllMocks());
+
+it.each(['done', 'publishing', 'cancelled', 'failed', 'refused', 'expired', 'missing'] as const)(
+  'refreshes a publishing row exactly once after Workflow completion: fresh %s', async freshStatus => {
+    const runId = crypto.randomUUID(), ctx = (await resolveTenant(env.AUTH_DB, 'user-a', org))!;
+    const initialTime = '2026-12-12T13:07:27.000Z', freshTime = '2026-12-12T13:07:31.000Z';
+    const summary = { year: 2026, orders: 1, revenue: '42.00', products: 1, customers: 1 };
+    const realForTenant = forTenant;
+    await realForTenant(ctx, async db => {
+      await db.query(`INSERT INTO sales.report_runs
+        (org_id,run_id,user_id,year,months,status,current_step,updated_at)
+        VALUES ($1,$2,'user-a',2026,18,'publishing','publish',$3)`, [org, runId, initialTime]);
+      await db.query(`INSERT INTO sales.reports(org_id,run_id,user_id,year,totals,summary)
+        VALUES ($1,$2,'user-a',2026,'{}',$3)`, [org, runId, JSON.stringify(summary)]);
+    }, 'write');
+    const reads = vi.spyOn(postgres, 'forTenant');
+    const status = vi.fn(async () => {
+      expect(reads).toHaveBeenCalledTimes(1);
+      if (freshStatus === 'missing') {
+        // Simulate disappearance at the next company-scoped lookup, without
+        // granting the test connector DELETE rights or changing the schema.
+        reads.mockResolvedValueOnce(null);
+      } else if (freshStatus !== 'publishing') {
+        await realForTenant(ctx, db => db.query(`UPDATE sales.report_runs
+          SET status=$3,reason='Terminal test reason.',updated_at=$4 WHERE org_id=$1 AND run_id=$2`,
+        [org, runId, freshStatus, freshTime]), 'write');
+      }
+      return { status: 'complete' };
+    });
+    vi.spyOn(env.SALES_REPORT, 'get').mockResolvedValue({ status } as unknown as WorkflowInstance);
+    const { rpc } = await taskCall('tasks/get', { taskId: runId });
+    expect(reads).toHaveBeenCalledTimes(2);
+    expect(reads.mock.calls.every(([context, , mode]) => context.orgId === org && mode === undefined)).toBe(true);
+    expect(status).toHaveBeenCalledTimes(1);
+    if (freshStatus === 'missing') {
+      expect(rpc.error).toEqual({ code: -32602, message: 'Task not found.' });
+      expect(rpc.result).toBeUndefined();
+      return;
+    }
+    expect(rpc.error).toBeUndefined();
+    expect(rpc.result.lastUpdatedAt).toBe(freshStatus === 'publishing' ? initialTime : freshTime);
+    if (freshStatus === 'publishing') {
+      expect(rpc.result.status).toBe('failed');
+      expect(rpc.result.error).toEqual({ code: -32603, message: 'Report completion could not be verified.' });
+    } else if (freshStatus === 'cancelled') {
+      expect(rpc.result.status).toBe('cancelled');
+      expect(rpc.result.statusMessage).toBe('Terminal test reason.');
+      expect(rpc.result.error).toBeUndefined();
+    } else {
+      expect(rpc.result.status).toBe('completed');
+      expect(rpc.result.error).toBeUndefined();
+      if (freshStatus === 'done') {
+        expect(rpc.result.result.structuredContent).toEqual({ taskId: runId, status: 'completed', year: 2026, months: 18, summary });
+        expect(rpc.result.result.isError).not.toBe(true);
+      } else {
+        expect(rpc.result.result.isError).toBe(true);
+        expect(rpc.result.result.content[0].text).toBe('Terminal test reason.');
+      }
+    }
+  },
+);
 
 it('advertises Tasks alongside existing extensions without changing non-Tasks tool discovery', async () => {
   const plain = await taskCall('server/discover', {}, 'user-a', org, false);

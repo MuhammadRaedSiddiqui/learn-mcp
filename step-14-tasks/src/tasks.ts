@@ -157,16 +157,23 @@ async function taskView(runId: string): Promise<TaskView> {
   const base = {
     taskId: runId, createdAt: iso(row.created_at), lastUpdatedAt: iso(row.updated_at), ttlMs: null as number | null,
   };
-  // A cancelled row stays cancelled no matter what the Workflow did after.
-  if (row.status === 'cancelled') {
-    return { ...base, status: 'cancelled', statusMessage: row.reason ?? 'The task was cancelled.' };
-  }
   if (!terminalRow.includes(row.status) && await cancelIfStarterGone(runId, row)) {
     row = await readTaskRow(runId);
     return { ...base, lastUpdatedAt: iso(row.updated_at), status: 'cancelled',
       statusMessage: row.reason ?? 'The task was cancelled.' };
   }
-  const wf = await workflowStatus(runId);
+  const wf = row.status === 'cancelled' ? 'terminated' : await workflowStatus(runId);
+  // Completion may have committed after the first row snapshot. Refresh once
+  // before comparing it with the Workflow's newer status.
+  if (wf === 'complete' && !terminalRow.includes(row.status)) {
+    row = await readTaskRow(runId);
+    base.createdAt = iso(row.created_at);
+    base.lastUpdatedAt = iso(row.updated_at);
+  }
+  // A cancelled row stays cancelled no matter what the Workflow did after.
+  if (row.status === 'cancelled') {
+    return { ...base, status: 'cancelled', statusMessage: row.reason ?? 'The task was cancelled.' };
+  }
   if (row.status === 'done' || wf === 'complete' || ['failed', 'refused', 'expired'].includes(row.status)) {
     if (row.status === 'done') {
       const summary = row.summary as Record<string, unknown>;
