@@ -14,6 +14,17 @@ export const summarySchema = z.strictObject({
   revenue: z.string().max(80), products: z.number().int().nonnegative(),
   customers: z.number().int().nonnegative(),
 });
+export const reportInput = z.strictObject({ year: yearSchema, months: monthsSchema.default(12) });
+export const reportOutput = z.strictObject({
+  taskId: z.uuid(), status: z.enum(['working', 'completed']),
+  statusMessage: z.string().max(500).optional(), pollIntervalMs: z.number().int().positive().optional(),
+  warning: z.string().max(240).optional(), year: yearSchema.optional(), months: monthsSchema.optional(), summary: summarySchema.optional(),
+}).refine(value => value.status !== 'completed' || !!(value.year && value.months && value.summary), 'A completed report needs its summary and date span.');
+export const reportToolResult = z.strictObject({
+  resultType: z.literal('complete').default('complete'),
+  content: z.array(z.strictObject({ type: z.literal('text'), text: z.string() })),
+  structuredContent: reportOutput.optional(), isError: z.boolean().optional(),
+}).refine(value => value.isError === true || !!value.structuredContent, 'A successful report needs structured content.');
 export const statusResult = z.strictObject({
   status: statusSchema, currentStep: z.string().max(100), summary: summarySchema.optional(),
   failedStep: z.string().max(100).optional(), reason: z.string().max(240).optional(),

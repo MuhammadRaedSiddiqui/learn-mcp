@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { env } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { introspectWorkflow } from 'cloudflare:test';
 import { setupAuthFor, request, token } from './fixtures';
 import { resolveTenant, tenant, tenantContext } from '../src/tenant';
 import { startTaskReport } from '../src/reports';
 import * as reports from '../src/reports';
 import { forTenant } from '../src/postgres';
-import { ReportCancelled, type ReportParams } from '../src/report-schema';
+import { ReportCancelled, reportToolResult, type ReportParams } from '../src/report-schema';
+import { TASK_EXTENSION } from '../src/tasks';
 
 const org = 'task-tenant-a', other = 'task-tenant-b';
 async function asUser<T>(fn: () => Promise<T>, user = 'user-a', company = org) {
@@ -14,15 +15,15 @@ async function asUser<T>(fn: () => Promise<T>, user = 'user-a', company = org) {
   if (!ctx) throw new Error('Missing test identity.');
   return tenantContext.run(ctx, fn);
 }
-async function taskCall(method: string, params: Record<string, unknown>, user = 'user-a', company = org) {
-  const response = await request(method, params, await token(user, company));
+async function taskCall(method: string, params: Record<string, unknown>, user = 'user-a', company = org, tasks = true) {
+  const response = await request(method, params, await token(user, company), tasks ? { extensions: { [TASK_EXTENSION]: {} } } : {});
   const text = await response.text();
   let rpc: unknown;
   try { rpc = JSON.parse(text); } catch { rpc = { raw: text }; }
   return { status: response.status, rpc: rpc as { result?: any; error?: any } };
 }
 async function toolCall(name: string, args: Record<string, unknown>, user = 'user-a', company = org) {
-  const { rpc } = await taskCall('tools/call', { name, arguments: args }, user, company);
+  const { rpc } = await taskCall('tools/call', { name, arguments: args }, user, company, false);
   if (rpc.error) throw new Error(`tool ${name} failed: ${JSON.stringify(rpc.error)}`);
   if (rpc.result?.isError) throw new Error(`tool ${name} isError: ${JSON.stringify(rpc.result)}`);
   return rpc.result?.structuredContent;
@@ -42,7 +43,11 @@ async function waitFor(check: () => Promise<boolean>, label: string, timeoutMs =
   }
 }
 async function startTaskViaTool(year = 2026, months = 12, user = 'user-a', company = org): Promise<string> {
-  const out = await toolCall('generate_sales_report', { year, months }, user, company);
+  const { rpc } = await taskCall('tools/call', { name: 'generate_sales_report', arguments: { year, months } }, user, company);
+  const out = rpc.result;
+  expect(out.resultType).toBe('task');
+  expect(out.structuredContent).toBeUndefined();
+  expect(out.createdAt).toMatch(/^\d{4}-/); expect(out.ttlMs).toBeNull();
   expect(out.status).toBe('working');
   expect(out.pollIntervalMs).toBe(2000);
   return out.taskId as string;
@@ -64,18 +69,87 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+it('advertises Tasks alongside existing extensions without changing non-Tasks tool discovery', async () => {
+  const plain = await taskCall('server/discover', {}, 'user-a', org, false);
+  expect(plain.rpc.result.capabilities.extensions).toHaveProperty(TASK_EXTENSION);
+  expect(plain.rpc.result.capabilities.extensions).toHaveProperty('io.modelcontextprotocol/skills');
+  const a = await taskCall('tools/list', {}, 'user-a', org, false);
+  const b = await taskCall('tools/list', {});
+  expect(a.rpc.result.tools).toEqual(b.rpc.result.tools);
+  expect(a.rpc.result.tools.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining([
+    'generate_sales_report', 'start_sales_report', 'get_report_status', 'approve_report',
+  ]));
+});
+
+it('negotiates per request: task creation is durable, while non-Tasks calls return normal receipts', async () => {
+  const taskId = await startTaskViaTool();
+  expect((await taskStatusOf(taskId)).taskId).toBe(taskId);
+  const plain = await taskCall('tools/call', { name: 'generate_sales_report', arguments: { year: 2026 } }, 'user-a', org, false);
+  expect(plain.rpc.result.resultType).toBe('complete');
+  expect(plain.rpc.result.structuredContent.status).toBe('working');
+  expect(plain.rpc.result.structuredContent.taskId).not.toBe(taskId);
+  expect(plain.rpc.result.content[0].text).toContain('get_report_status');
+  const create = vi.spyOn(env.SALES_REPORT, 'create');
+  const large = await taskCall('tools/call', { name: 'generate_sales_report', arguments: { year: 2026, months: 18 } }, 'user-a', org, false);
+  expect(large.rpc.result.isError).toBe(true);
+  expect(large.rpc.result.content[0].text).toContain('Tasks support');
+  const invalid = await taskCall('tools/call', { name: 'generate_sales_report', arguments: { year: '2026' } });
+  expect(invalid.rpc.error.code).toBe(-32602);
+  expect(create).not.toHaveBeenCalled();
+});
+
+it.each(['tasks/get', 'tasks/update', 'tasks/cancel'])('requires the capability on each %s request before accessing a task', async method => {
+  const get = vi.spyOn(env.SALES_REPORT, 'get');
+  const out = await taskCall(method, { taskId: crypto.randomUUID(), inputResponses: {} }, 'user-a', org, false);
+  expect(out.rpc.error).toEqual({ code: -32021, message: 'Tasks capability is required.',
+    data: { requiredCapabilities: { extensions: { [TASK_EXTENSION]: {} } } } });
+  expect(get).not.toHaveBeenCalled();
+});
+
+it.each(['jsonrpc', 'version', 'routing', 'name', 'accept'])('rejects invalid %s before Workflow access', async fault => {
+  const taskId = crypto.randomUUID(), get = vi.spyOn(env.SALES_REPORT, 'get');
+  const meta = { 'io.modelcontextprotocol/protocolVersion': fault === 'version' ? '2025-11-25' : '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': { extensions: { [TASK_EXTENSION]: {} } } };
+  const response = await exports.default.fetch(new Request('http://localhost:8787/mcp', { method: 'POST', headers: {
+    'Content-Type': 'application/json', Accept: fault === 'accept' ? 'text/plain' : 'application/json, text/event-stream',
+    'MCP-Protocol-Version': '2026-07-28', 'Mcp-Method': fault === 'routing' ? 'tasks/cancel' : 'tasks/get',
+    'Mcp-Name': fault === 'name' ? crypto.randomUUID() : taskId, Authorization: `Bearer ${await token('user-a', org)}`,
+  }, body: JSON.stringify({ jsonrpc: fault === 'jsonrpc' ? '1.0' : '2.0', id: 8, method: 'tasks/get', params: { taskId, _meta: meta } }) }));
+  const out = await response.json<{ error: { code: number } }>();
+  expect(out.error.code).toBe(['jsonrpc', 'version'].includes(fault) ? -32600 : -32020);
+  expect(get).not.toHaveBeenCalled();
+});
+
+it('ignores unknown input keys only after company authorization and preserves the outstanding confirmation', async () => {
+  const taskId = await startTaskViaTool(2026, 18);
+  await waitFor(async () => (await taskStatusOf(taskId)).status === 'input_required', 'size gate');
+  const get = vi.spyOn(env.SALES_REPORT, 'get');
+  expect((await taskCall('tasks/update', { taskId, inputResponses: { unknown: null } })).rpc.result).toEqual({ resultType: 'complete' });
+  expect(get).not.toHaveBeenCalled();
+  expect((await taskStatusOf(taskId)).status).toBe('input_required');
+});
+
+it('returns a completed tool error for a durable business failure, even while the Workflow is parked', async () => {
+  const taskId = await startTaskViaTool(2026, 18);
+  await waitFor(async () => (await taskStatusOf(taskId)).status === 'input_required', 'size gate');
+  await asUser(() => forTenant(tenant(), db => db.query("UPDATE sales.report_runs SET status='expired',reason='Confirmation expired.' WHERE org_id=$1 AND run_id=$2", [org, taskId]), 'write'));
+  const out = await taskStatusOf(taskId);
+  expect(out.status).toBe('completed'); expect(out.error).toBeUndefined();
+  expect(out.result.isError).toBe(true); expect(reportToolResult.safeParse(out.result).success).toBe(true);
+});
+
 it('refuses foreign task IDs exactly like unknown IDs, before touching the Workflow binding', async () => {
   const { runId } = await asUser(() => startTaskReport(2026, 12));
   const get = vi.spyOn(env.SALES_REPORT, 'get');
   const unknownId = crypto.randomUUID();
-  const foreignGet = await taskCall('tasks/get', { taskId: runId }, 'user-a', other);
-  const unknownGet = await taskCall('tasks/get', { taskId: unknownId }, 'user-a', other);
-  expect(foreignGet.rpc).toEqual(unknownGet.rpc);
-  expect(foreignGet.rpc.error).toEqual({ code: -32001, message: 'Task not found.' });
-  const foreignCancel = await taskCall('tasks/cancel', { taskId: runId }, 'user-a', other);
-  const unknownCancel = await taskCall('tasks/cancel', { taskId: unknownId }, 'user-a', other);
-  expect(foreignCancel.rpc).toEqual(unknownCancel.rpc);
-  expect(foreignCancel.rpc.error).toEqual({ code: -32001, message: 'Task not found.' });
+  for (const [method, extra] of [['tasks/get', {}], ['tasks/cancel', {}],
+    ['tasks/update', { inputResponses: {} }], ['tasks/update', { inputResponses: { unknown: null } }],
+    ['tasks/update', { inputResponses: { 'size-confirm': { action: 'accept', content: { confirm: true } } } }]] as const) {
+    const foreign = await taskCall(method, { taskId: runId, ...extra }, 'user-a', other);
+    const missing = await taskCall(method, { taskId: unknownId, ...extra }, 'user-a', other);
+    expect(foreign.rpc).toEqual(missing.rpc);
+    expect(foreign.rpc.error).toEqual({ code: -32602, message: 'Task not found.' });
+  }
   expect(get).not.toHaveBeenCalled();
 });
 
@@ -110,7 +184,7 @@ it('failed termination preserves the run, hides internals and allows cancellatio
   } as unknown as WorkflowInstance);
 
   const failed = await taskCall('tasks/cancel', { taskId });
-  expect(failed.rpc.error).toEqual({ code: -32000,
+  expect(failed.rpc.error).toEqual({ code: -32603,
     message: 'Cancellation could not be confirmed. Check the task and retry the request.' });
   expect(JSON.stringify(failed.rpc)).not.toContain('PRIVATE_TERMINATION_DETAIL');
   expect(await storedRun(taskId)).toEqual(before);
@@ -130,7 +204,7 @@ it('starter-removal cancellation also leaves the run unchanged when termination 
   vi.spyOn(env.SALES_REPORT, 'get').mockResolvedValue({ terminate } as unknown as WorkflowInstance);
   await env.AUTH_DB.prepare('DELETE FROM member WHERE organizationId=? AND userId=?').bind(org, 'user-a').run();
   const failed = await taskCall('tasks/get', { taskId }, 'user-b', org);
-  expect(failed.rpc.error).toMatchObject({ code: -32000, message: expect.stringContaining('retry') });
+  expect(failed.rpc.error).toMatchObject({ code: -32603, message: expect.stringContaining('retry') });
   expect(JSON.stringify(failed.rpc)).not.toContain('PRIVATE_TERMINATION_DETAIL');
   expect(terminate).toHaveBeenCalledTimes(1);
   const stored = await asUser(() => forTenant(tenant(), async (db, company) =>
@@ -190,6 +264,7 @@ it('only the starter can answer; an accept resumes the task to a completed repor
   // The elicitation states the size of the oversized report.
   expect(gate.inputRequests['size-confirm'].params.message).toMatch(/18 months/);
   expect(gate.inputRequests['size-confirm'].method).toBe('elicitation/create');
+  expect(gate.inputRequests['size-confirm'].params.mode).toBe('form');
   // A different member of the same company cannot answer for the starter.
   const wrong = await taskCall('tasks/update', { taskId, inputResponses: { 'size-confirm': { action: 'accept', content: { confirm: true } } } }, 'user-b', org);
   expect(wrong.rpc.error).toMatchObject({ code: -32602 });
@@ -201,9 +276,11 @@ it('only the starter can answer; an accept resumes the task to a completed repor
   await waitFor(async () => (await taskStatusOf(taskId)).status === 'completed', 'report completion');
   const done = await taskStatusOf(taskId);
   expect(done.resultType).toBe('complete');
+  expect(reportToolResult.safeParse(done.result).success).toBe(true);
   expect(done.result.structuredContent.summary.year).toBe(2026);
   expect(done.result.structuredContent.months).toBe(18);
   expect(done.result.structuredContent.summary.orders).toBeGreaterThanOrEqual(0);
+  expect((await taskCall('tasks/update', { taskId, inputResponses: { 'size-confirm': null } })).rpc.result).toEqual({ resultType: 'complete' });
 });
 
 it.each([
@@ -226,7 +303,7 @@ it('refuses another company confirmation without sending an event', async () => 
   await waitFor(async () => (await taskStatusOf(taskId)).status === 'input_required', 'size confirmation gate');
   const get = vi.spyOn(env.SALES_REPORT, 'get');
   const rejected = await taskCall('tasks/update', { taskId, inputResponses: { 'size-confirm': { action: 'accept', content: { confirm: true } } } }, 'user-a', other);
-  expect(rejected.rpc.error).toEqual({ code: -32001, message: 'Task not found.' });
+  expect(rejected.rpc.error).toEqual({ code: -32602, message: 'Task not found.' });
   expect(get).not.toHaveBeenCalled();
 });
 

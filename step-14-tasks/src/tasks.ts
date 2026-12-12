@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { env } from 'cloudflare:workers';
 import { forTenant } from './postgres';
 import { resolveTenant, tenant } from './tenant';
-import { SIZE_CONFIRM_EVENT, SIZE_CONFIRM_KEY, ReportInputError } from './report-schema';
+import { SIZE_CONFIRM_EVENT, SIZE_CONFIRM_KEY, ReportInputError, reportInput, reportToolResult } from './report-schema';
+import { startTaskReport } from './reports';
 
 // Step 14: the MCP Tasks extension over the step 13 report Workflow.
 //
@@ -16,7 +17,8 @@ import { SIZE_CONFIRM_EVENT, SIZE_CONFIRM_KEY, ReportInputError } from './report
 // memory, so any copy of this stateless Worker answers identically.
 
 export const TASK_METHODS = ['tasks/get', 'tasks/update', 'tasks/cancel'] as const;
-export const TASK_NOT_FOUND = { code: -32001, message: 'Task not found.' } as const;
+export const TASK_EXTENSION = 'io.modelcontextprotocol/tasks';
+export const TASK_NOT_FOUND = { code: -32602, message: 'Task not found.' } as const;
 const POLL_INTERVAL_MS = 2000;
 
 export class TaskNotFound extends Error {}
@@ -83,6 +85,7 @@ function sizeConfirmInput(year: number, months: number) {
     [SIZE_CONFIRM_KEY]: {
       method: 'elicitation/create',
       params: {
+        mode: 'form',
         message: sizeConfirmMessage(year, months),
         requestedSchema: {
           type: 'object',
@@ -139,7 +142,7 @@ const taskInputResponse = z.discriminatedUnion('action', [
 ]);
 const updateTaskParams = z.object({
   taskId: z.uuid(),
-  inputResponses: z.record(z.string(), taskInputResponse),
+  inputResponses: z.record(z.string(), z.json()),
 });
 
 type TaskView = {
@@ -164,25 +167,26 @@ async function taskView(runId: string): Promise<TaskView> {
       statusMessage: row.reason ?? 'The task was cancelled.' };
   }
   const wf = await workflowStatus(runId);
-  if (wf === 'complete') {
+  if (row.status === 'done' || wf === 'complete' || ['failed', 'refused', 'expired'].includes(row.status)) {
     if (row.status === 'done') {
-      const summary = (row.summary ?? {}) as Record<string, unknown>;
+      const summary = row.summary as Record<string, unknown>;
       const text = `Sales report for ${row.year} (${row.months} months) is ready: ` +
         `${String(summary.orders ?? '?')} orders, revenue ${String(summary.revenue ?? '?')}.`;
       return { ...base, status: 'completed',
         statusMessage: `Report for ${row.year} (${row.months} months) completed.`,
-        result: { content: [{ type: 'text', text }],
-          structuredContent: { taskId: runId, year: row.year, months: row.months, summary } } };
+        result: reportToolResult.parse({ content: [{ type: 'text', text }],
+          structuredContent: { taskId: runId, status: 'completed', year: row.year, months: row.months, summary } }) };
     }
     // Terminal bookkeeping (failed, refused, expired) with a completed run.
     // A non-terminal row here means bookkeeping never landed; fail loudly
     // instead of reporting a success that has no report behind it.
-    return { ...base, status: 'failed',
-      error: { code: -32000, message: row.reason ?? 'The report could not finish. Start a new report run.' } };
+    if (terminalRow.includes(row.status)) return { ...base, status: 'completed',
+      result: reportToolResult.parse({ isError: true, content: [{ type: 'text', text: row.reason ?? 'The report could not finish. Start a new report run.' }] }) };
+    return { ...base, status: 'failed', error: { code: -32603, message: 'Report completion could not be verified.' } };
   }
   if (wf === 'errored') {
     return { ...base, status: 'failed',
-      error: { code: -32000, message: row.reason ?? 'The report could not finish after retries. Start a new report run.' } };
+      error: { code: -32603, message: 'The report could not finish after retries. Start a new report run.' } };
   }
   if (wf === 'terminated') {
     return { ...base, status: 'cancelled', statusMessage: row.reason ?? 'The task was cancelled.' };
@@ -216,17 +220,25 @@ async function taskView(runId: string): Promise<TaskView> {
       : `Reading orders (step ${row.current_step}, ${pages} pages saved so far).` };
 }
 
-const taskResultExtras = z.strictObject({
+const taskBase = z.strictObject({
+  taskId: z.uuid(), createdAt: z.iso.datetime(), lastUpdatedAt: z.iso.datetime(), ttlMs: z.number().int().nonnegative().nullable(),
   statusMessage: z.string().max(500).optional(), pollIntervalMs: z.number().int().positive().optional(),
-  inputRequests: z.record(z.string(), z.unknown()).optional(),
-  result: z.record(z.string(), z.unknown()).optional(),
-  error: z.strictObject({ code: z.number().int(), message: z.string().max(500) }).optional(),
 });
-const getTaskResult = z.strictObject({
-  taskId: z.uuid(),
-  status: z.enum(['working', 'input_required', 'completed', 'failed', 'cancelled']),
-  createdAt: z.string(), lastUpdatedAt: z.string(), ttlMs: z.number().nullable(),
-}).extend(taskResultExtras.shape).extend({ resultType: z.literal('complete') });
+const pendingInput = z.strictObject({ method: z.literal('elicitation/create'), params: z.strictObject({
+  mode: z.literal('form'), message: z.string().max(500), requestedSchema: z.strictObject({
+    type: z.literal('object'), properties: z.strictObject({ confirm: z.strictObject({
+      type: z.literal('boolean'), title: z.string(), description: z.string(),
+    }) }), required: z.array(z.literal('confirm')).length(1),
+  }),
+}) });
+const taskCompleteBase = taskBase.extend({ resultType: z.literal('complete') });
+const getTaskResult = z.discriminatedUnion('status', [
+  taskCompleteBase.extend({ status: z.literal('working') }), taskCompleteBase.extend({ status: z.literal('cancelled') }),
+  taskCompleteBase.extend({ status: z.literal('input_required'), inputRequests: z.record(z.string(), pendingInput) }),
+  taskCompleteBase.extend({ status: z.literal('completed'), result: reportToolResult }),
+  taskCompleteBase.extend({ status: z.literal('failed'), error: z.strictObject({ code: z.number().int(), message: z.string().max(500) }) }),
+]);
+const createTaskResult = taskBase.extend({ resultType: z.literal('task'), status: z.literal('working') });
 
 export async function getTaskResultFor(runId: string): Promise<z.infer<typeof getTaskResult>> {
   const { taskId } = getTaskParams.parse({ taskId: runId });
@@ -258,17 +270,17 @@ export async function cancelTaskResultFor(runId: string): Promise<{ resultType: 
 export async function updateTaskResultFor(runId: string, inputResponses: unknown): Promise<{ resultType: 'complete' }> {
   const { taskId, inputResponses: responses } = updateTaskParams.parse({ taskId: runId, inputResponses });
   const ctx = tenant();
+  const row = await readTaskRow(taskId);
   // Unknown keys (or a task that is no longer waiting) are acknowledged and
   // ignored, per the spec: the client may retry a satisfied response.
-  const response = responses[SIZE_CONFIRM_KEY];
-  if (!response) return { resultType: 'complete' };
-  const row = await readTaskRow(taskId);
+  if (responses[SIZE_CONFIRM_KEY] === undefined) return { resultType: 'complete' };
   if (!(row.current_step === SIZE_CONFIRM_KEY && !terminalRow.includes(row.status))) return { resultType: 'complete' };
   // The answer must come from the same company (enforced by the tenant-scoped
   // lookup above) and the same user who started the task.
   if (ctx.userId !== row.user_id) {
     throw new ReportInputError('Only the report starter can answer this confirmation.');
   }
+  const response = taskInputResponse.parse(responses[SIZE_CONFIRM_KEY]);
   const current = await resolveTenant(env.AUTH_DB, ctx.userId, ctx.orgId);
   if (!current || current.binding !== ctx.binding) {
     await cancelIfStarterGone(taskId, row);
@@ -287,10 +299,10 @@ export async function updateTaskResultFor(runId: string, inputResponses: unknown
 
 function toTaskError(error: unknown): { code: number; message: string } {
   if (error instanceof TaskNotFound) return { ...TASK_NOT_FOUND };
-  if (error instanceof TaskCancellationError) return { code: -32000, message: error.message };
+  if (error instanceof TaskCancellationError) return { code: -32603, message: error.message };
   if (error instanceof z.ZodError) return { code: -32602, message: 'Invalid task params.' };
   if (error instanceof ReportInputError) return { code: -32602, message: error.message };
-  return { code: -32000, message: 'The task request could not be completed.' };
+  return { code: -32603, message: 'The task request could not be completed.' };
 }
 
 export async function handleTaskMethod(method: string, params: unknown): Promise<Record<string, unknown>> {
@@ -309,20 +321,52 @@ export async function handleTaskMethod(method: string, params: unknown): Promise
   throw new TaskNotFound('Task not found.');
 }
 
-// Runs inside tenantContext (index.ts), after auth. Reads the cloned request
-// body; anything that is not a tasks/* request returns null so the normal MCP
-// handler answers it (including its MethodNotFound for unknown methods).
+const capabilitiesKey = 'io.modelcontextprotocol/clientCapabilities';
+const versionKey = 'io.modelcontextprotocol/protocolVersion';
+const envelope = z.looseObject({
+  [versionKey]: z.literal('2026-07-28'),
+  [capabilitiesKey]: z.looseObject({ extensions: z.record(z.string(), z.record(z.string(), z.json())).optional() }),
+});
+const rpcRequest = z.looseObject({ jsonrpc: z.literal('2.0'), id: z.union([z.string(), z.number()]), method: z.string(),
+  params: z.looseObject({ _meta: envelope }),
+});
+// Only these extension requests bypass the SDK. Auth, membership and response
+// security headers are still owned by index.ts; other tools retain SDK behavior.
 export async function maybeHandleTaskMethod(request: Request): Promise<Response | null> {
   let body: unknown;
   try { body = await request.clone().json(); }
   catch { return null; }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const { method, params, id } = body as { method?: unknown; params?: unknown; id?: unknown };
-  if (typeof method !== 'string' || !(TASK_METHODS as readonly string[]).includes(method)) return null;
-  if (typeof id !== 'string' && typeof id !== 'number') return null;
+  const meta = z.object({ _meta: envelope }).safeParse(params);
+  const extensions = meta.success ? meta.data._meta[capabilitiesKey].extensions : undefined;
+  const supportsTasks = !!extensions && Object.hasOwn(extensions, TASK_EXTENSION) && Object.keys(extensions[TASK_EXTENSION]).length === 0;
+  const tool = z.object({ name: z.literal('generate_sales_report'), arguments: reportInput }).safeParse(params);
+  const taskMethod = typeof method === 'string' && (TASK_METHODS as readonly string[]).includes(method);
+  if (!taskMethod && !(method === 'tools/call' && supportsTasks && z.object({ name: z.literal('generate_sales_report') }).safeParse(params).success)) return null;
+  const replyId = typeof id === 'string' || typeof id === 'number' ? id : null;
   try {
+    if (!rpcRequest.safeParse(body).success) return Response.json({ jsonrpc: '2.0', id: replyId,
+      error: { code: -32600, message: 'Invalid task request envelope.' } }, { status: 400 });
+    const name = taskMethod ? getTaskParams.parse(params).taskId : 'generate_sales_report';
+    if (request.method !== 'POST' || request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
+      !request.headers.get('Accept')?.includes('application/json') || !request.headers.get('Accept')?.includes('text/event-stream') ||
+      request.headers.get('MCP-Protocol-Version') !== '2026-07-28' || request.headers.get('Mcp-Method') !== method || request.headers.get('Mcp-Name') !== name) {
+      return Response.json({ jsonrpc: '2.0', id: replyId, error: { code: -32020, message: 'Invalid task request headers.' } }, { status: 400 });
+    }
+    if (!supportsTasks) return Response.json({ jsonrpc: '2.0', id, error: { code: -32021, message: 'Tasks capability is required.',
+      data: { requiredCapabilities: { extensions: { [TASK_EXTENSION]: {} } } } } }, { status: 400 });
+    if (!taskMethod) {
+      if (!tool.success) throw tool.error;
+      const { runId, warning } = await startTaskReport(tool.data.arguments.year, tool.data.arguments.months);
+      const row = await readTaskRow(runId);
+      return Response.json({ jsonrpc: '2.0', id, result: createTaskResult.parse({
+        resultType: 'task', taskId: runId, status: 'working', createdAt: iso(row.created_at), lastUpdatedAt: iso(row.updated_at),
+        ttlMs: null, pollIntervalMs: POLL_INTERVAL_MS, statusMessage: warning ?? 'Report starting. Poll tasks/get for progress.',
+      }) });
+    }
     return Response.json({ jsonrpc: '2.0', id, result: await handleTaskMethod(method, params) });
   } catch (error) {
-    return Response.json({ jsonrpc: '2.0', id, error: toTaskError(error) });
+    return Response.json({ jsonrpc: '2.0', id: replyId, error: toTaskError(error) });
   }
 }

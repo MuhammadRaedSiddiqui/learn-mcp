@@ -13,10 +13,11 @@ import { registerSkills } from "./skills";
 import { registerImportTools } from './import-tools';
 import { consumeQueue } from './imports';
 import { registerReportTools } from './report-tools';
-import { maybeHandleTaskMethod } from './tasks';
+import { maybeHandleTaskMethod, TASK_EXTENSION } from './tasks';
 
 function createServer(): McpServer {
   const server = new McpServer({ name: "learn-mcp-step-14", version: "0.1.0" });
+  server.server.registerCapabilities({ extensions: { [TASK_EXTENSION]: {} } });
   registerSalesTools(server);
   registerDraftTools(server);
   registerCompanyTools(server);

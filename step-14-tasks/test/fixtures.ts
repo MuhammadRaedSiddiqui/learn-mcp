@@ -59,21 +59,21 @@ export async function token(userId = "user-a", orgId = "company-1", overrides: R
   return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
 }
 
-export async function request(method: string, params: Record<string, unknown> = {}, bearer: string | null = null): Promise<Response> {
+export async function request(method: string, params: Record<string, unknown> = {}, bearer: string | null = null, capabilities: Record<string, unknown> = {}): Promise<Response> {
   return exports.default.fetch(new Request("http://localhost:8787/mcp", {
     method: "POST",
     headers: {
       Host: "localhost:8787",
       "Content-Type": "application/json", Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": method,
-      ...(typeof params.name === "string" ? { "Mcp-Name": params.name } : typeof params.uri === "string" ? { "Mcp-Name": params.uri } : {}),
+      ...(typeof params.name === "string" ? { "Mcp-Name": params.name } : typeof params.uri === "string" ? { "Mcp-Name": params.uri } : typeof params.taskId === "string" ? { "Mcp-Name": params.taskId } : {}),
       ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: {
       ...params, _meta: {
         "io.modelcontextprotocol/protocolVersion": "2026-07-28",
         "io.modelcontextprotocol/clientInfo": { name: "auth-test", version: "1.0" },
-        "io.modelcontextprotocol/clientCapabilities": {},
+        "io.modelcontextprotocol/clientCapabilities": capabilities,
       },
     } }),
   }));
