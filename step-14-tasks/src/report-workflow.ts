@@ -1,7 +1,7 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import { env } from 'cloudflare:workers';
 import { NonRetryableError } from 'cloudflare:workflows';
-import { APPROVAL_EVENT, MAX_PAGES, ReportRefused, SIZE_CONFIRM_EVENT, reportParams, type Cursor, type ReportParams } from './report-schema';
+import { APPROVAL_EVENT, MAX_PAGES, ReportCancelled, ReportRefused, SIZE_CONFIRM_EVENT, reportParams, type Cursor, type ReportParams } from './report-schema';
 import { finishReport, publishReport, readReportPage, saveReport, withRun } from './reports';
 import { resolveTenant } from './tenant';
 
@@ -16,6 +16,8 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
       return step.do(name, DATABASE_RETRY, async () => {
         try { return await action(); }
         catch (error) {
+          // Keep the default name: the Workflow runtime uses it to suppress retries.
+          if (error instanceof ReportCancelled) throw new NonRetryableError('The report was cancelled.');
           if (error instanceof ReportRefused) throw new NonRetryableError(error.message, 'ReportRefused');
           throw error;
         }
@@ -93,6 +95,14 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
       // Publication and completion are separately durable, idempotent operations.
       return await databaseStep('mark-done', () => finishReport(p, 'done', 'done'));
     } catch (error) {
+      // The step has already stopped without retries. Do not schedule failure
+      // bookkeeping or any other work for a cancelled run.
+      // Step errors may cross an RPC boundary as Error with a prefixed message.
+      if (error instanceof Error && (error instanceof ReportCancelled ||
+        (error.name === 'NonRetryableError' && error.message === 'The report was cancelled.') ||
+        error.message === 'NonRetryableError: The report was cancelled.')) {
+        return { status: 'cancelled' };
+      }
       const failedStep = currentStep;
       const refused = error instanceof Error && (error.name === 'ReportRefused' || error instanceof ReportRefused);
       return await databaseStep('record-failure', () => finishReport(p, refused ? 'refused' : 'failed', failedStep,

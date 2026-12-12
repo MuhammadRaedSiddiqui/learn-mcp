@@ -20,6 +20,14 @@ export const TASK_NOT_FOUND = { code: -32001, message: 'Task not found.' } as co
 const POLL_INTERVAL_MS = 2000;
 
 export class TaskNotFound extends Error {}
+class TaskCancellationError extends Error {}
+
+async function terminateTask(runId: string): Promise<void> {
+  try { await (await env.SALES_REPORT.get(runId)).terminate(); }
+  catch {
+    throw new TaskCancellationError('Cancellation could not be confirmed. Check the task and retry the request.');
+  }
+}
 
 // Every tasks/get and cancel checks the caller's company first: the Neon
 // lookup is tenant-scoped, and a foreign task throws exactly like an unknown
@@ -102,7 +110,7 @@ async function pagesRead(runId: string): Promise<number | null> {
 }
 
 // When the starter lost membership mid-task, the task must not hang or run
-// for them: terminate the Workflow (best effort) and record a terminal
+// for them: terminate the Workflow successfully before recording a terminal
 // cancelled run with a clear reason. Called from tasks/get and tasks/update,
 // never from background work (which re-checks authority at each step itself).
 async function cancelIfStarterGone(runId: string, row: TaskRow): Promise<boolean> {
@@ -110,7 +118,7 @@ async function cancelIfStarterGone(runId: string, row: TaskRow): Promise<boolean
   const ctx = tenant();
   const starter = await resolveTenant(env.AUTH_DB, row.user_id, ctx.orgId);
   if (starter) return false;
-  try { await (await env.SALES_REPORT.get(runId)).terminate(); } catch { /* already terminal; the row update below still applies */ }
+  await terminateTask(runId);
   await forTenant(ctx, async (db, org) => {
     await db.query(`UPDATE sales.report_runs SET status='cancelled',current_step=$3,
       reason='The starter is no longer a member of this company, so the task was cancelled.',
@@ -124,13 +132,14 @@ async function cancelIfStarterGone(runId: string, row: TaskRow): Promise<boolean
 // The MCP envelope adds `_meta` alongside method params, so these are
 // non-strict: unknown keys are stripped, never rejected.
 const getTaskParams = z.object({ taskId: z.uuid() });
-const actionSchema = z.enum(['accept', 'decline', 'cancel']);
+const confirmationContent = z.strictObject({ confirm: z.boolean() });
+const taskInputResponse = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('accept'), content: confirmationContent }),
+  z.strictObject({ action: z.enum(['decline', 'cancel']), content: confirmationContent.optional() }),
+]);
 const updateTaskParams = z.object({
   taskId: z.uuid(),
-  inputResponses: z.record(z.string(), z.strictObject({
-    action: actionSchema,
-    content: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional(),
-  })),
+  inputResponses: z.record(z.string(), taskInputResponse),
 });
 
 type TaskView = {
@@ -233,8 +242,7 @@ export async function cancelTaskResultFor(runId: string): Promise<{ resultType: 
     const wf = await workflowStatus(taskId);
     // A finished or failed run reports itself; there is nothing to stop.
     if (wf !== 'complete' && wf !== 'errored') {
-      try { await (await env.SALES_REPORT.get(taskId)).terminate(); }
-      catch { /* already terminal; the row update below still applies */ }
+      await terminateTask(taskId);
       await forTenant(ctx, async (db, org) => {
         await db.query(`UPDATE sales.report_runs SET status='cancelled',
           reason=coalesce(reason,'The task was cancelled before it finished.'),
@@ -266,7 +274,7 @@ export async function updateTaskResultFor(runId: string, inputResponses: unknown
     await cancelIfStarterGone(taskId, row);
     return { resultType: 'complete' };
   }
-  const confirmed = response.action === 'accept' && response.content?.confirm !== false;
+  const confirmed = response.action === 'accept' && response.content.confirm === true;
   try {
     await (await env.SALES_REPORT.get(taskId)).sendEvent({
       type: SIZE_CONFIRM_EVENT, payload: { confirmed, confirmerId: ctx.userId },
@@ -279,6 +287,7 @@ export async function updateTaskResultFor(runId: string, inputResponses: unknown
 
 function toTaskError(error: unknown): { code: number; message: string } {
   if (error instanceof TaskNotFound) return { ...TASK_NOT_FOUND };
+  if (error instanceof TaskCancellationError) return { code: -32000, message: error.message };
   if (error instanceof z.ZodError) return { code: -32602, message: 'Invalid task params.' };
   if (error instanceof ReportInputError) return { code: -32602, message: error.message };
   return { code: -32000, message: 'The task request could not be completed.' };
@@ -290,8 +299,7 @@ export async function handleTaskMethod(method: string, params: unknown): Promise
     return getTaskResultFor(taskId);
   }
   if (method === 'tasks/update') {
-    const parsed = z.object({ taskId: z.uuid(), inputResponses: z.record(z.string(), z.unknown()) })
-      .parse(params ?? {});
+    const parsed = updateTaskParams.parse(params ?? {});
     return updateTaskResultFor(parsed.taskId, parsed.inputResponses);
   }
   if (method === 'tasks/cancel') {

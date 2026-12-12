@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import type { Client } from 'pg';
 import { forTenant } from './postgres';
 import { resolveTenant, tenant, type TenantContext } from './tenant';
-import { APPROVAL_EVENT, MAX_PARTIAL_BYTES, PAGE_SIZE, ReportInputError, ReportRefused,
+import { APPROVAL_EVENT, MAX_PARTIAL_BYTES, PAGE_SIZE, ReportCancelled, ReportInputError, ReportRefused,
   monthsSchema, statusResult, yearSchema, type Cursor, type PartialTotals, type ReportParams, type ReportStatus } from './report-schema';
 
 type Run = { user_id: string; year: number; months: number; status: ReportStatus; current_step: string;
@@ -25,6 +25,9 @@ export async function withRun<T>(p: ReportParams, name: string,
   return forTenant(ctx, async db => {
     const { rows: [run] } = await db.query<Run>('SELECT user_id,year,months,status,current_step,reason,approver_user_id FROM sales.report_runs WHERE org_id=$1 AND run_id=$2 FOR UPDATE', [p.orgId,p.runId]);
     if (!run || run.user_id !== p.userId) throw new ReportInputError('Report not found.');
+    // The row lock orders this check against cancellation; even bookkeeping
+    // must not execute another action after cancellation has been recorded.
+    if (run.status === 'cancelled') throw new ReportCancelled('The report was cancelled.');
     if (requireMember) {
       const current = await resolveTenant(env.AUTH_DB, p.userId, p.orgId);
       if (!current || current.binding !== ctx.binding) throw new ReportRefused('The report starter is no longer a member of this company, or its database route changed.');

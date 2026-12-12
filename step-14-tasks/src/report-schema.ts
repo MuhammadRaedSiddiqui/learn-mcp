@@ -21,6 +21,7 @@ export const statusResult = z.strictObject({
 });
 export class ReportInputError extends Error {}
 export class ReportRefused extends Error {}
+export class ReportCancelled extends Error {}
 export const APPROVAL_EVENT = 'report-approved';
 export const SIZE_CONFIRM_EVENT = 'size-confirm';
 export const SIZE_CONFIRM_KEY = 'size-confirm';
