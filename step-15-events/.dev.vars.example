@@ -1,0 +1,12 @@
+BETTER_AUTH_SECRET=
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=
+
+# Migration scripts keep their existing private-file loading pattern.
+# Privately create .env.neon-step15 (git-ignored), containing these four variables:
+# NEON_OWNER_URL= (direct step-15 branch owner URL, database neondb, sslmode=verify-full)
+# This is migration TLS; Hyperdrive's separate --sslmode require follows Step 14/Neon's guide.
+# NEON_OWNER_URL_ENTERPRISE= (same step-15 host, database stockroom_enterprise)
+# NEON_CONNECTOR_PASSWORD= (new random printable password, at least 20 characters)
+# STEP15_NEON_HOST= (public direct host from resource-targets.json)
+# Never put owner URLs in the Worker. Hyperdrive uses learn_mcp_step_15_connector.
