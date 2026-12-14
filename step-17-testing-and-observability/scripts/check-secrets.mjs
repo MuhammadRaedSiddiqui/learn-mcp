@@ -7,7 +7,7 @@ const step = resolve(".");
 const paths = new Set(execFileSync("git", ["-C", root, "ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean).map((path) => resolve(root, path)));
 function collect(directory) {
   for (const item of readdirSync(directory, { withFileTypes: true })) {
-    if (["node_modules", ".wrangler", ".git", "dist", "coverage"].includes(item.name)) continue;
+    if (["node_modules", ".wrangler", ".cloudflare", ".git", "dist", "coverage"].includes(item.name)) continue;
     const path = resolve(directory, item.name);
     if (item.isDirectory()) collect(path);
     else if (item.isFile()) paths.add(path);

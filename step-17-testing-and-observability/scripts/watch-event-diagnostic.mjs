@@ -1,8 +1,10 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('watch-event-diagnostic.mjs');
 // Read-only live log listener. Never print request headers, bodies, cookies or signing material.
 import {spawn} from 'node:child_process';
 import {resolve} from 'node:path';
-const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','tail','learn-mcp-step-17',
-  '--format','json','--env-file','test/local.public.vars'],{stdio:['ignore','pipe','pipe'],
+const child=spawn(process.execPath,['node_modules/cf/bin/cf','observability','tail','--worker','learn-mcp-step-17',
+  ],{stdio:['ignore','pipe','pipe'],
   env:{...process.env,WRANGLER_LOG_PATH:resolve('.wrangler/logs'),WRANGLER_SEND_METRICS:'false'}});
 let ready=false,buffer='',depth=0,quoted=false,escaped=false,start=-1;
 function summarize(event) {
@@ -32,7 +34,7 @@ child.stdout.on('data',consume);
 child.stderr.on('data',chunk=>{
   const text=chunk.toString();
   if(!ready&&/Connected to|Successfully created tail/i.test(text)){ready=true;console.log('Diagnostic listener ready. Request headers and bodies are suppressed.');}
-  if(/\[ERROR\]|Error:/i.test(text))console.error('Wrangler log listener reported an error; private raw output withheld.');
+  if(/\[ERROR\]|Error:/i.test(text))console.error('cf log listener reported an error; private raw output withheld.');
 });
 const timer=setTimeout(()=>{console.log('Diagnostic listener stopped after its observation window.');child.kill('SIGINT');},180000);
 child.on('exit',code=>{clearTimeout(timer);process.exitCode=code??0;});

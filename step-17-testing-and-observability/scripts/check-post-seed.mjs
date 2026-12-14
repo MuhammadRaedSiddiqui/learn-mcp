@@ -1,3 +1,5 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('check-post-seed.mjs');
 import { withErrorReporting } from './database.mjs';
 import { runRemoteChecks } from './remote-tenancy-checks.mjs';
 import { remoteCheckDependencies } from './remote-check-dependencies.mjs';

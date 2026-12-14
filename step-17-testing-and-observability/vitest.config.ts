@@ -1,16 +1,15 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
-import { readFileSync } from 'node:fs';
+import { resourceAlias, textImports } from './build/text-imports.ts';
 import { TEST_BINDINGS } from './test/runtime-config.ts';
 
 const databaseUrl = process.env.STEP17_TEST_CONNECTOR;
 const enterpriseUrl = process.env.STEP17_TEST_ENTERPRISE_CONNECTOR;
 export default defineConfig({
   envDir: false,
+  resolve: { alias: resourceAlias },
   plugins: [
-    { name:'widget-html-as-text', enforce:'pre', load(id) {
-      if (id.endsWith('.html') || id.endsWith('.md')) return `export default ${JSON.stringify(readFileSync(id, 'utf8'))};`;
-    } },
+    textImports(),
     cloudflareTest({
       // Explicit emulated bindings prevent Wrangler from loading .dev.vars.
       main: "./src/index.ts",

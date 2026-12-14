@@ -9,7 +9,6 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": [
-      "./worker-configuration.d.ts",
       "node",
       "@cloudflare/vitest-plugin/types"
     ],
@@ -17,9 +16,12 @@
   },
   "include": [
     "src/**/*.ts",
-    "worker-configuration.d.ts",
+    ".cloudflare/types",
     "test/**/*.ts",
     "vitest.config.ts",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    "build/**/*.ts",
     "auth.schema.ts",
     "widgets/**/*.tsx",
     "widgets/**/*.ts"

@@ -1,3 +1,5 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('migrate-all.mjs');
 import { applyMigrations, setupError, tenantDatabases, withClient, withErrorReporting } from "./database.mjs";
 
 await withErrorReporting(async () => {

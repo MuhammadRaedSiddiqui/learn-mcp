@@ -1,3 +1,5 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('embed.mjs');
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';

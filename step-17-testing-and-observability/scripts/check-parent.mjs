@@ -1,3 +1,5 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('check-parent.mjs');
 // Read-only parent verification. Print public metadata only; never read secret files.
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';

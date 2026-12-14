@@ -45,7 +45,7 @@ const handler = createMcpHandler(createServer, { route: "/mcp", legacy: "statele
 export default {
   async queue(batch, _env, _ctx) { if(batch.queue==='learn-mcp-step-17-events')await consumeEvents(batch);else await consumeQueue(batch); },
   async scheduled(_controller,_env,ctx) {ctx.waitUntil(dispatchOutbox());},
-  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = new URL(env.BETTER_AUTH_URL).origin;
     const url = new URL(request.url);
     const path = url.pathname;

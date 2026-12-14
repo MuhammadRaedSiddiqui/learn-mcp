@@ -1,10 +1,12 @@
+import { requireRemoteApproval } from './approval.mjs';
+requireRemoteApproval('check-threshold-readonly.mjs');
 // Read-only investigation of the learner's order 704; no seed, DDL or data writes.
 // Credentials are consumed solely by the existing guarded database loader and never printed.
 import {d1Json} from './cloudflare.mjs';
 import {tenantDatabases,connectorUrl,withClient,withErrorReporting} from './database.mjs';
 
 await withErrorReporting(async()=>{
-  const companies=d1Json("SELECT t.org_id,t.tier,t.database_binding FROM tenants t JOIN organization o ON o.id=t.org_id WHERE o.slug='stockroom-shared'");
+  const companies=d1Json("SELECT t.org_id,t.tier,t.database_binding FROM tenants t JOIN organization o ON o.id=t.org_id WHERE o.slug='stockroom-shared'", '--remote');
   if(companies.length!==1||companies[0].tier!=='shared'||companies[0].database_binding!=='HYPERDRIVE')throw new Error('Expected one Stockroom Shared tenant on the shared route.');
   const org=companies[0].org_id,urls=tenantDatabases();
   await withClient(connectorUrl(urls.shared),async db=>{

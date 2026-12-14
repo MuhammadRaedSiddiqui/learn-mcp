@@ -3,6 +3,9 @@ import { realEnvironment } from './real-retrieval.mjs';
 import { withErrorReporting, setupError } from './database.mjs';
 import { MODEL } from '../src/embeddings.ts';
 import { policySearchSql, productSearchSql, vectorLiteral } from '../src/retrieval-queries.ts';
+import { requireRemoteApproval } from './approval.mjs';
+
+requireRemoteApproval('retrieval query-plan analysis');
 
 function planSummary(node) {
   return {

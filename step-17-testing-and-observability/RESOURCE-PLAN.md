@@ -42,8 +42,8 @@ not been queried. No account command is authorized at this checkpoint.
 ## Manual steps and approval gates
 
 1. Review and commit this plain copy in GitHub Desktop.
-2. Review the quoted AGENTS.md tooling migration requirement in NOTES.md. Give
-   separate approval after the commit before any migration preview or conversion.
+2. The plain copy was committed and the tooling migration was separately approved.
+   Review the local conversion changes and validation evidence in NOTES.md.
 3. Separately approve account preflight, resource creation and remote migrations.
    No paid-plan change, deletion or reuse of an earlier resource is authorized.
 4. Privately create fresh auth secrets and Step 17 migration credentials. The agent
@@ -54,6 +54,12 @@ not been queried. No account command is authorized at this checkpoint.
    in through Inspector and ChatGPT; never share passwords or tokens in chat.
 7. Complete manual evals, screenshots, reflection, commit/tag/push and submission.
 
-The inherited provisioning scripts are copied for review, not executed. They
-still use Wrangler and are subject to the later tooling migration. Their mere
-presence does not authorize cloud access.
+The tooling now uses cf and Cloudflare's Vite plugin. Database, seed, embedding
+and provisioning commands default to local execution or a dry run before private
+files are opened. The operator's --execute-remote acknowledgement is required
+for remote entrypoints and never substitutes for separate chat approval. The
+legacy auth-migrate-remote.mjs filename now runs only local D1 migrations with
+--dir ./migrations --local. Hyperdrive credential-bearing creation remains a
+manual step; no connection string is constructed or printed by provisioning.
+
+No resource creation, account access, remote migration or deployment was run.

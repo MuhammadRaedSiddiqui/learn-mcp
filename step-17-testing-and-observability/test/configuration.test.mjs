@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { deploymentInventory, workerConfig } from '../scripts/config.mjs';
+
+const old = JSON.parse(readFileSync(new URL('./configuration-baseline.json', import.meta.url), 'utf8'));
+test('typed configuration carries every prior deployment setting and binding', () => {
+  const actual = deploymentInventory();
+  for (const key of ['name','main','account_id','compatibility_date','compatibility_flags','vars','secrets','d1_databases','kv_namespaces','hyperdrive','queues','workflows','triggers','ai','ratelimits']) {
+    const expected = structuredClone(old[key]);
+    if (key === 'd1_databases') expected.forEach(binding => delete binding.migrations_dir);
+    assert.deepEqual(JSON.parse(JSON.stringify(actual[key])), expected, `Carry-over: ${key}`);
+  }
+  assert.deepEqual(actual.durable_objects.bindings.map(({ script_name, ...b }) => b), old.durable_objects.bindings);
+  for (const name of ['UserState','CompanyEvents']) assert.deepEqual(workerConfig.exports[name], { type: 'durable-object', storage: 'sqlite' });
+  assert.deepEqual(workerConfig.exports.GenerateSalesReport, { type: 'workflow', name: old.workflows[0].name });
+  assert.equal(actual.observability.enabled, true);
+  for (const b of [...actual.hyperdrive,...actual.kv_namespaces]) assert.match(b.id, /^0{32}$/);
+  assert.equal(actual.d1_databases[0].database_id, '00000000-0000-0000-0000-000000000000');
+  assert.ok(!JSON.stringify(workerConfig).includes('step-16'));
+});
+
+test('database and provisioning entrypoints default to dry run before credentials or network', () => {
+  for (const script of ['migrate-all','embed','seed','seed-step17-demo','provision','check-parent','check-remote-tenancy','check-post-seed']) {
+    const result = spawnSync(process.execPath, [`scripts/${script}.mjs`], { encoding: 'utf8', timeout: 30000 });
+    assert.equal(result.status, 0, `${script}: ${result.stderr}`);
+    assert.match(result.stdout, /^Dry run:/, script);
+  }
+  const local = readFileSync(new URL('../scripts/local.mjs', import.meta.url), 'utf8');
+  assert.match(local, /'--dir', '\.\/migrations', '--local'/);
+});

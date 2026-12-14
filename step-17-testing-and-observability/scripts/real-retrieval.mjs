@@ -7,8 +7,10 @@ import { embed, MODEL, validateVectors } from '../src/embeddings.ts';
 import { connectorUrl, setupError, tenantDatabases, setTenant, withClient, transaction } from './database.mjs';
 import { ACCOUNT_ID } from './targets.mjs';
 import { d1Json } from './cloudflare.mjs';
+import { assertRemoteApproval } from './approval.mjs';
 
 export async function realEnvironment() {
+  assertRemoteApproval();
   // Only these two explicitly named private files supply credentials.
   // No credentials, raw API bodies or connection strings are ever printed.
   const settings = parseEnv(await readFile('.env.workers-ai', 'utf8'));
@@ -16,7 +18,7 @@ export async function realEnvironment() {
   const account = settings.CLOUDFLARE_ACCOUNT_ID;
   if (!token?.trim() || account !== ACCOUNT_ID) throw setupError('Workers AI private file must target the approved new account.');
   const urls = tenantDatabases();
-  const companies = d1Json("SELECT t.org_id,t.tier,t.database_binding,o.slug FROM tenants t JOIN organization o ON o.id=t.org_id WHERE o.slug IN ('stockroom-shared','stockroom-enterprise')");
+  const companies = d1Json("SELECT t.org_id,t.tier,t.database_binding,o.slug FROM tenants t JOIN organization o ON o.id=t.org_id WHERE o.slug IN ('stockroom-shared','stockroom-enterprise')", '--remote');
   if (companies.length !== 2 || !companies.some(c => c.tier === 'shared' && c.database_binding === 'HYPERDRIVE' && c.slug === 'stockroom-shared') ||
     !companies.some(c => c.tier === 'enterprise' && c.database_binding === 'HYPERDRIVE_ENTERPRISE' && c.slug === 'stockroom-enterprise')) throw setupError('Unexpected Step 17 tenant routes.');
   const ai = { EMBEDDER: 'workers-ai', AI: { async run(model, input) {

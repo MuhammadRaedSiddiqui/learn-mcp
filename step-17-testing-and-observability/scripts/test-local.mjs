@@ -14,7 +14,7 @@ await withErrorReporting(async () => {
   }
   process.env.STEP17_LOCAL_DISPOSABLE = 'true';
   const deploymentChecks = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath,['--test','test/deployment-checks.test.mjs'],{stdio:'inherit'});
+    const child = spawn(process.execPath,['--test','test/deployment-checks.test.mjs','test/configuration.test.mjs','test/built-widgets.test.mjs'],{stdio:'inherit'});
     child.on('error',reject);
     child.on('exit',resolve);
   });

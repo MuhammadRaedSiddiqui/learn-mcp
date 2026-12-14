@@ -1,3 +1,4 @@
+import { requireRemoteApproval } from './approval.mjs';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { withErrorReporting } from './database.mjs';
 import { runRemoteChecks } from './remote-tenancy-checks.mjs';
@@ -19,6 +20,7 @@ export async function runPreDeploy({runChecks=runRemoteChecks, dependencies=remo
   return true;
 }
 
+if (import.meta.main) requireRemoteApproval('check-remote-tenancy.mjs');
 if (import.meta.main) await withErrorReporting(async () => {
   if (process.argv.length !== 2) throw new Error('Usage: node scripts/check-remote-tenancy.mjs');
   if (!await runPreDeploy()) process.exitCode=1;

@@ -1,3 +1,4 @@
+import { requireRemoteApproval } from './approval.mjs';
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
@@ -5,7 +6,6 @@ import { ownerRole, setTenant, setupError, tenantDatabases, transaction, withCli
 import { d1Json } from './cloudflare.mjs';
 
 const sqlString = (value) => "'" + value.replaceAll("'", "''") + "'";
-const wrangler = resolve("node_modules/wrangler/bin/wrangler.js");
 
 function d1(scope, sql) {
   return d1Json(sql, scope, !/^\s*SELECT\b/i.test(sql));
@@ -105,6 +105,7 @@ export async function seedCompanies(query, urls, emails, writeSales = (orgId,spe
   return seeded;
 }
 
+if (import.meta.main) requireRemoteApproval('seed.mjs');
 if (import.meta.main) {
   await withErrorReporting(async () => {
     const [scope, ...inputEmails] = process.argv.slice(2);

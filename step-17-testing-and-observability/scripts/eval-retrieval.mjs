@@ -4,6 +4,7 @@ import { policySearchSql, vectorLiteral } from '../src/retrieval-queries.ts';
 import { acceptedPassages, policyThreshold } from '../src/retrieval-config.ts';
 import { embeddingModel } from '../src/embeddings.ts';
 import { setupError, withErrorReporting } from './database.mjs';
+import { requireRemoteApproval } from './approval.mjs';
 
 export async function cases() {
   const rows = z.array(z.strictObject({ id: z.string(), company: z.enum(['shared', 'enterprise']), question: z.string().min(10).max(1000),
@@ -18,7 +19,8 @@ export async function cases() {
 }
 
 await withErrorReporting(async () => {
-  const mode = process.env.EMBEDDER ?? 'workers-ai';
+  const mode = process.env.EMBEDDER ?? 'test';
+  if (mode === 'workers-ai') requireRemoteApproval('real retrieval evaluation');
   if (!['test', 'workers-ai'].includes(mode)) throw setupError('EMBEDDER must be test or workers-ai.');
   const questions = await cases();
   const backend = mode === 'test' ? await (await import('./eval-test-db.mjs')).testEnvironment()

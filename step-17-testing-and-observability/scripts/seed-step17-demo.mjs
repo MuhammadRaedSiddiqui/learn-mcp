@@ -1,3 +1,5 @@
+import { requireRemoteApproval } from './approval.mjs';
+import { deploymentInventory } from './config.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -89,7 +91,7 @@ export async function seedStep14Demo(client, inputCompanyId, migrationOwner = ow
 function companyRoute(orgId) {
   // Validated ID contains no SQL metacharacters. Select routing only, no user,
   // session or OAuth tables. Do not pass local secret files to Wrangler.
-  const rows = d1Json(`SELECT org_id,tier,database_binding FROM tenants WHERE org_id='${orgId}'`);
+  const rows = d1Json(`SELECT org_id,tier,database_binding FROM tenants WHERE org_id='${orgId}'`, '--remote');
   const route = rows[0];
   if (rows.length !== 1 || route.org_id !== orgId ||
       !((route.tier === 'shared' && route.database_binding === 'HYPERDRIVE') ||
@@ -105,10 +107,11 @@ async function ownerConnection(tier) {
   return tenantDatabases()[tier];
 }
 
+if (import.meta.main) requireRemoteApproval('seed-step17-demo.mjs');
 if (import.meta.main) await withErrorReporting(async () => {
   if (process.argv.length !== 3) throw setupError('Usage: node scripts/seed-step17-demo.mjs COMPANY_ID');
   const orgId = companyId(process.argv[2]);
-  const config = JSON.parse((await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8')).replace(/^\s*\/\/.*$/gm, ''));
+  const config = deploymentInventory();
   if (config.name !== 'learn-mcp-step-17' ||
       config.d1_databases?.find(binding => binding.binding === 'AUTH_DB')?.database_name !== 'learn-mcp-step-17-auth') {
     throw setupError('This script must use only the Step 17 Worker and auth database.');

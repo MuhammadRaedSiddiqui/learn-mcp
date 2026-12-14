@@ -62,7 +62,7 @@ async function withToolDrill(variant, run) {
   try {
     // Give both the Worker bundler and Vitest the same changed sources. The
     // learner’s working files and secret files are outside this copy.
-    for (const entry of ["src", "test", "migrations", "package.json", "vitest.config.ts", "tsconfig.json", "worker-configuration.d.ts"]) {
+    for (const entry of ["src", "test", "migrations", "package.json", "vitest.config.ts", "tsconfig.json", "build", ".cloudflare/types"]) {
       await cp(entry, join(workingCopy, entry), {
         recursive: true,
         filter: (path) => !/(^\.dev\.vars|^\.env(?:\.|$)|secret|credential|\.pem$|\.key$)/i.test(basename(path)),

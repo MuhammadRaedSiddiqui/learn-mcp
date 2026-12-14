@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { MigrationQueryError, migrationStatements, reportMigrationError, sanitize } from "./migration-diagnostics.mjs";
 import { targets } from './targets.mjs';
+import { assertRemoteApproval } from './approval.mjs';
 
 // CLI-process memory only. The seed reads its own settings without putting
 // them in process.env, so remember connection credentials before any error.
@@ -61,6 +62,7 @@ export function databaseUrl(variable = "NEON_OWNER_URL") {
 }
 
 export function tenantDatabases() {
+  assertRemoteApproval();
   // Require this step's explicitly named file, never an older shell session's
   // inherited connection variables. Programs read it; no values are logged.
   for (const key of ['NEON_OWNER_URL', 'NEON_OWNER_URL_ENTERPRISE', 'NEON_CONNECTOR_PASSWORD', 'STEP17_NEON_HOST']) delete process.env[key];
@@ -121,6 +123,7 @@ export async function withErrorReporting(run) {
 }
 
 export async function withClient(connectionString, run) {
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(connectionString).hostname)) assertRemoteApproval();
   connectionSecrets.add(connectionString);
   const url = new URL(connectionString);
   connectionSecrets.add(url.toString());

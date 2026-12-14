@@ -14,9 +14,9 @@ export async function runRemoteChecks(stage, deps) {
   const t = targets(), urls = tenantDatabases();
   validateResourceConfig(config, t, accountId);
   if (stage === 'pre-deploy') {
-    const databases = JSON.parse(cloudflare(['d1','list','--json']));
+    const databases = JSON.parse(cloudflare(['d1','list']));
     assert.ok(databases.some(d => d.uuid === t.d1DatabaseId && d.name === 'learn-mcp-step-17-auth'), 'Step 17 D1 name and ID must exist in the approved account.');
-    const namespaces = JSON.parse(cloudflare(['kv','namespace','list']));
+    const namespaces = JSON.parse(cloudflare(['kv','namespaces','list']));
     assert.ok(namespaces.some(n => n.id === t.kvNamespaceId && n.title === 'learn-mcp-step-17-tenants'), 'Step 17 KV name and ID must exist in the approved account.');
   }
   const results = [];
