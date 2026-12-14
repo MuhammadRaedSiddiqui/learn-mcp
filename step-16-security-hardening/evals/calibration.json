@@ -1,0 +1,10 @@
+{
+  "previousThreshold": 0.55,
+  "highestOffTopicSimilarity": 0.48489200805966615,
+  "lowestCorrectHitSimilarity": 0.6911392582793044,
+  "gap": 0.2062472502196383,
+  "midpoint": 0.5880156331694852,
+  "selectedThreshold": 0.59,
+  "reason": "Rounded near the midpoint to give comparable margins to observed off-topic matches and correct hits, and remove weak extra sources. Initial 0.55 already scored 10/10 and 2/2, so this does not improve headline metrics.",
+  "limitations": "Only ten answerable and two off-topic calibration examples; no held-out set. E5 expected source ranks second."
+}

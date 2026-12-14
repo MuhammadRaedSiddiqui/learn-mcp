@@ -1,0 +1,15 @@
+{
+  "cloudflareAccountId": "be733d0f846d36991583f667e05faa05",
+  "d1DatabaseId": "8610fd28-bf71-4d10-a367-6d6954ecf0c5",
+  "kvNamespaceId": "d5ddbd9b947c4fb3b34fee8ea7fa52f1",
+  "hyperdriveSharedId": "303cb01bdfd04f69834a5c4a967f04d0",
+  "hyperdriveEnterpriseId": "f294c9593df14120b4b8fea7e6d7cd00",
+  "workerName": "learn-mcp-step-16",
+  "workerOrigin": "https://learn-mcp-step-16.gfxposting.workers.dev",
+  "neonProjectName": "learn-mcp-2",
+  "neonProjectId": "shy-tree-03096015",
+  "neonHost": "ep-plain-queen-bipctwui.c-5.ap-southeast-1.aws.neon.tech",
+  "neonBranchName": "step-16",
+  "neonBranchId": "br-holy-bread-birf63nm",
+  "neonParentBranchId": "br-blue-brook-bivbmf26"
+}
