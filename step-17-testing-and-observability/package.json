@@ -30,6 +30,9 @@
     "pretest": "npm run build",
     "pretypecheck": "npm run build:widgets",
     "test:security": "node scripts/test-local.mjs test/confirmations.test.ts test/permissions.test.ts test/security.test.ts",
+    "test:isolation": "npm run build && node scripts/test-local.mjs test/two-user.test.ts test/tenancy/isolation.test.ts",
+    "evals": "node scripts/evals.mjs",
+    "evals:snapshot": "npm run build:widgets && node scripts/tools-snapshot.mjs",
     "check:inspector": "npm run build:widgets && node scripts/inspector-local.mjs"
   },
   "dependencies": {

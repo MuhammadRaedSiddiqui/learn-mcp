@@ -50,6 +50,11 @@ export async function withLocalTenancy(run) {
       await client.query(`SET ROLE ${ownerRole}`);
       await transaction(client, async () => {
         await addFixture(client, orgId, id, label, price);
+        // Queue-path tests write orders. Give them separate companies so they
+        // cannot change the inherited isolation suite's fixed baseline orders.
+        await addFixture(client, 'queue-path-' + tier, id, label, price);
+        await addFixture(client, 'queue-path-' + (tier === 'shared' ? 'enterprise' : 'shared'),
+          tier === 'shared' ? 801 : 701, 'Foreign queue sentinel', 100);
         if (tier === 'shared') await addFixture(client, 'report-integration', 701, 'Report fixture', 11);
         if (tier === "shared") await addFixture(client, "draft-integration", 901, "Draft fixture", 5);
         if (tier === "shared") await addFixture(client, "import-integration", 902, "Import fixture", 5);

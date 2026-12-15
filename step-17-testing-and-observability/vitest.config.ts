@@ -5,8 +5,10 @@ import { TEST_BINDINGS } from './test/runtime-config.ts';
 
 const databaseUrl = process.env.STEP17_TEST_CONNECTOR;
 const enterpriseUrl = process.env.STEP17_TEST_ENTERPRISE_CONNECTOR;
+const queuePaths = process.env.STEP17_QUEUE_PATHS === 'true';
 export default defineConfig({
   envDir: false,
+  define: { __CAPTURE_TOOLS__: JSON.stringify(process.env.STEP17_TOOLS_SNAPSHOT === 'true') },
   resolve: { alias: resourceAlias },
   plugins: [
     textImports(),
@@ -21,6 +23,11 @@ export default defineConfig({
         d1Databases: ["AUTH_DB"],
         kvNamespaces: ["TENANT_KV"],
         queueProducers: { ORDER_IMPORTS: 'learn-mcp-step-17-order-imports',EVENTS:'learn-mcp-step-17-events' },
+        ...(queuePaths ? { queueConsumers: {
+          'learn-mcp-step-17-order-imports': { maxBatchSize: 1, maxBatchTimeout: 0, maxRetries: 3, deadLetterQueue: 'learn-mcp-step-17-order-imports-dlq' },
+          'learn-mcp-step-17-order-imports-dlq': { maxBatchSize: 1, maxBatchTimeout: 0 },
+          'learn-mcp-step-17-events': { maxBatchSize: 1, maxBatchTimeout: 0, maxRetries: 3 },
+        } } : {}),
         workflows: { SALES_REPORT: { name: 'learn-mcp-step-17-generate-sales-report', className: 'GenerateSalesReport' } },
         ...(databaseUrl ? { hyperdrives: {
           HYPERDRIVE: databaseUrl,

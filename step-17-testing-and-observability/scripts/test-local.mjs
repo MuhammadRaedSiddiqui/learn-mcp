@@ -14,7 +14,7 @@ await withErrorReporting(async () => {
   }
   process.env.STEP17_LOCAL_DISPOSABLE = 'true';
   const deploymentChecks = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath,['--test','test/deployment-checks.test.mjs','test/configuration.test.mjs','test/built-widgets.test.mjs'],{stdio:'inherit'});
+    const child = spawn(process.execPath,['--test','test/deployment-checks.test.mjs','test/configuration.test.mjs','test/built-widgets.test.mjs','test/evals.test.mjs'],{stdio:'inherit'});
     child.on('error',reject);
     child.on('exit',resolve);
   });
@@ -35,7 +35,7 @@ await withErrorReporting(async () => {
     for (const suite of suites) {
       console.log(`Running isolated suite: ${suite}`);
       const code = await new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', suite], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+        const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', suite], { env: { ...env, STEP17_QUEUE_PATHS: String(suite === 'test/queue-paths.test.ts') }, stdio: ['ignore', 'pipe', 'pipe'] });
         for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => {
           process.stdout.write(chunk.toString().replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[local database]'));
         });

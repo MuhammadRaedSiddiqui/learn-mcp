@@ -235,6 +235,227 @@ import was fixed by adding .ts, without suppressing the warning.
 | NOTES.md | Records decisions, real errors, validation and this file-by-file explanation. |
 | wrangler.jsonc (deleted) | Removed after comparison and executable-reference checks passed. |
 
+## Approved test additions: parts (a) and (b)
+
+Part (a): three canonicalization unit tests and two independent-user integration
+tests passed, together with the 23 Node preflight checks. Typecheck passed.
+Each user goes through signup, separate sign-in, company selection, consent and
+PKCE exchange against real local Better Auth/D1. The issued tokens are checked
+for distinct users and the correct company. Both directions exercise own-data
+reads, foreign-record refusal, forbidden company switches, drafts and foreign
+product writes. The first setup attempt failed with the exact assertion
+`expected '/select-company' to be '/consent'`; the test now follows the application's
+signed company-selection continuation instead of skipping it.
+
+Part (b): all three new queue-path tests passed, then both the corrected two-user
+suite and the queue suite passed together. Automatic local queue consumers are enabled only
+for queue-paths.test.ts so inherited tests that drive handlers directly retain
+their established execution model. No queue binding is mocked in the new paths.
+
+The first queue attempt failed with `expected true not to be true` at
+configure_sales_threshold: the call was a confirmation challenge, not a completed
+configuration. Both new suites now use the existing explicit two-call approval
+helper for confirmed writes. This also corrected the foreign-product test, whose
+first version stopped at confirmation instead of reaching the database guard.
+The corrected test checks refusal after approval and verifies the order list is
+unchanged. Neither production confirmation logic nor security tests were weakened.
+
+The import test submits three CSV rows per company over MCP, lets Miniflare deliver
+the actual queue, and checks two inserted orders, one rejected foreign product,
+completion counters and denial of the other user's import status. The scheduled
+test invokes the Worker cron, follows real event queue delivery to CompanyEvents,
+and checks each company's two order.created events, one threshold event and
+published outbox state. A third test uses cloudflare:test queue batches for malformed
+import, dead-letter and event messages, checking acknowledgement without retry.
+
+The first combined full run exposed fixture interference in the inherited raw
+RLS assertion, not a tenant leak. Exact failure:
+
+```text
+FAIL  test/tenancy/isolation.test.ts > uses forced RLS on both databases even for the order query with no WHERE clause
+AssertionError: expected [ { db: 'neondb', …(2) }, …(2) ] to deeply equal [ { db: 'neondb', …(2) } ]
+```
+
+The diff expected order 701 and received orders 701, 702 and 703, all under
+tenancy-shared.
+The new queue tests had inserted the extra orders into the inherited baseline
+company. Their fixtures now use queue-path-shared and queue-path-enterprise,
+with matching foreign-product sentinels in both physical databases. The inherited
+assertion and connector permissions are unchanged. The cron test additionally
+checks three unpublished rows and an untouched DO before dispatch, then three
+own-company visible events after real queue delivery.
+
+### 31-tool behavior coverage matrix
+
+Every tool also has the shared scope-denial tests in permissions.test.ts and
+identity-input rejection matrix in tenancy/isolation.test.ts. The table names
+behavior suites, not a claim of exhaustive branch or line coverage.
+
+| Tool | Behavior suites (.test.ts) |
+| --- | --- |
+| describe_schema | sales |
+| answer_business_question | sales |
+| compare_designs | sales |
+| list_orders | sales, widgets, two-user |
+| get_sales_summary | sales, widgets |
+| get_order | tenancy/isolation, tool-errors, two-user |
+| open_order_form | widgets |
+| create_order | sales, widgets, security, two-user |
+| add_to_draft | draft-tools, confirmations, two-user |
+| view_draft | draft-tools, two-user |
+| clear_draft | draft-tools, confirmations |
+| submit_draft | draft-tools, confirmations |
+| list_my_companies | oauth-flow, tenancy/isolation, two-user |
+| list_company_members | auth, sales, tenancy/isolation |
+| get_company_settings | tenancy/isolation |
+| update_company_settings | tenancy/isolation, confirmations |
+| update_company_playbook | skills |
+| invite_member | tenancy/isolation, permissions |
+| remove_member | tenancy/isolation, tool-errors, confirmations |
+| search_sales_policy | retrieval |
+| find_products | retrieval |
+| add_policy_document | retrieval, confirmations |
+| bulk_import_orders | queue-paths (new full MCP/queue path), imports (core behavior) |
+| get_import_status | imports, tool-errors, queue-paths |
+| generate_sales_report | tasks |
+| start_sales_report | reports, tasks |
+| get_report_status | reports, tasks, tool-errors |
+| approve_report | reports, tasks, confirmations |
+| list_recent_events | events, queue-paths |
+| configure_sales_threshold | events, queue-paths |
+| event_test_subscriber | events |
+
+Local PGlite, actual pgvector, forced RLS and non-bypass connectors are retained.
+No GitHub secret is required. No remote database or cloud resource was used.
+
+## Approved eval additions: part (c)
+
+`npm run evals` defaults to offline mode: 30 realistic sales manager/staff cases,
+all four widget bindings, and argument validation against 31 real tools/list
+definitions. The initial set deliberately excluded admin/test helpers and did not
+try to cover every tool. The approved revision below adds two vague cases.
+It distinguishes rows, aggregate figures and charts; new orders,
+forms and saved drafts; and Tasks reports versus run-ID reports. No tool names or
+descriptions in the server were changed.
+
+`npm run evals:snapshot` captures authenticated tools/list from the local Worker
+test harness using disposable test signing keys. `tools-snapshot.test.ts` checks
+the saved definitions for drift on every regular test run. Refresh the snapshot
+deliberately when changing a tool contract. The snapshot contains public tool
+definitions, not credentials or user data.
+
+The offline validator uses the installed, pinned Zod 4.6.7
+[JSON Schema converter](https://zod.dev/json-schema). This converter is experimental;
+tests exercise rejection of invalid types, limits and foreign identity fields.
+Published JSON Schema cannot express every source-level refinement (such as
+cross-field date ordering or database ownership). Integration tests cover those.
+Scoring checks exactly one structured selection, validates its entire input,
+and matches the explicitly expected arguments after defaults on actual input.
+Additional schema-valid optional arguments are allowed; this is a minimum argument
+contract, not a judgment of all query choices or answer quality. Widget scoring
+checks metadata and cannot establish that a host rendered a widget.
+
+Future live commands (not executed): `npm run evals -- --choice` and
+`npm run evals -- --connector`. Both require ANTHROPIC_API_KEY, MCP_TOKEN, MCP_URL
+and ANTHROPIC_MODEL in the process environment and fail clearly before network
+when any is absent. Never put values in notes or command arguments. MCP_URL must
+be the separately approved HTTPS staging endpoint. No environment file is read.
+Choice mode reads live tools/list and supplies all actual definitions as client
+tools; returned calls are scored and never executed. Connector mode runs six
+read-only cases and enables only the six explicit sales read tools, also requiring
+readOnlyHint=true, with every other tool default-disabled. Prefer a token granted
+only sales:read in addition to the base MCP scopes. It does not enable writes.
+
+The payloads follow the current
+[Claude client tool API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
+and [MCP connector API](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector),
+using mcp_toolset/default_config/configs and mcp-client-2025-11-20. No tool_choice
+is set. Only tool_use or mcp_tool_use content blocks supply tool name and input;
+free text is ignored. Live result files are written only after an actual run.
+No Claude API request, model eval result or live-run result file was produced.
+
+ChatGPT and Inspector tables contain 30 expectations and empty First pass/Final
+columns. The offline writer never overwrites an existing table. Inspector checks
+manual tool calls; it does not measure a model's choices. Claude testing is
+not possible for this learner, see NOTES.md: no Anthropic credits/key are available.
+Before manual write cases, use an isolated staging company with the documented
+customer/product IDs available, a draft for draft cases and a real run ID for
+status checks. IDs in the prompts are fixtures, not evidence that staging has
+those records. Review the real confirmation flow; do not fabricate tokens.
+The API connector does not render widgets; record rendering in the manual tables.
+
+Potential description changes for a later decision: explain rows versus aggregate
+figures versus charts consistently in list_orders, answer_business_question and
+get_sales_summary; state Tasks support versus polling in both report starters;
+and distinguish immediate new orders, interactive forms and existing drafts in
+create_order, open_order_form and submit_draft. Keep these separate because their
+outputs and execution paths differ. No rename, merge or description edit was made.
+
+### Files changed for parts (a)–(c)
+
+| File | Purpose |
+| --- | --- |
+| test/canonical.test.ts | Covers key ordering, digest equivalence and nesting limits for confirmation inputs. |
+| test/oauth-identity.ts | Creates independent real local sign-ins and PKCE access tokens with company selection and consent. |
+| test/two-user.test.ts | Checks own data and foreign-data refusal in both directions, including private drafts and refused writes. |
+| test/queue-paths.test.ts | Exercises complete local import and scheduled event queue paths and malformed-message acknowledgements. |
+| test/tools-snapshot.test.ts | Captures the public tool contract and checks the committed snapshot against actual discovery. |
+| test/evals.test.mjs | Ten offline checks cover schema validation, minimum argument matching, confusable coverage, context notes, safe payloads and empty tables. |
+| test/raw.d.ts | Declares raw JSON imports used by the snapshot test. |
+| vitest.config.ts | Enables real local consumers only for queue-path tests and an explicit snapshot capture flag. |
+| scripts/test-local.mjs | Retains isolated local suites and includes the new offline eval checks. |
+| scripts/local-tenancy-test.mjs | Seeds separate queue-test companies and matching foreign sentinels, preserving the inherited baseline data. |
+| scripts/tools-snapshot.mjs | Writes tool definitions emitted by the local Worker harness without credentials. |
+| scripts/evals.mjs | Defaults to offline validation; implements separately invoked future choice-only and read-only connector modes. |
+| evals/lib.mjs | Shares schema validation, structured parsing, scoring and result table writing across the script and tests. |
+| evals/sales-prompts.json | Contains 30 sales prompts with expected arguments and widget bindings. |
+| evals/tools-snapshot.json | Stores all 31 public tool definitions returned by real authenticated tools/list. |
+| evals/chatgpt-results.md | Leaves manual ChatGPT first-pass and final results empty. |
+| evals/inspector-results.md | Leaves manual Inspector first-pass and final results empty. |
+| package.json | Adds test:isolation, evals and evals:snapshot commands. |
+| NOTES.md | Records the coverage matrix, observed failures, decisions and validation evidence. |
+
+Part (c) final validation passed: npm test exited 0 with `Isolated suites: 26 passed,
+0 failed, 26 total.` All 31 Node checks passed (the original 23 plus eight offline
+eval checks), together with the migration upgrade and seed checks. The corrected
+queue fixtures and the unchanged inherited RLS assertion pass in the same run.
+`npm run typecheck`, `npm run evals` and snapshot generation passed. The NOTES
+matrix was checked against all 31 snapshot tool names. Both manual tables still
+have 30 empty First pass/Final rows. CI needs no GitHub secrets for this local
+test/eval path. Live Claude modes are excluded from CI by default.
+
+## Natural-language eval revision
+
+Rewrote the twelve requested cases (1, 6, 9, 12, 15, 17, 19, 20, 22, 24, 26, 27).
+Cases 13 and 14 now ask vague questions targeting describe_schema and
+list_recent_events; 29 and 30 remain, preserving report-status and plain monthly
+revenue coverage. All four widgets and every previously listed confusable pair
+are retained. Tool contracts and the real tools/list snapshot are unchanged.
+
+Cases 26 and 27 move client capability assumptions into note fields. The report
+choice is intentionally conditional on host capabilities, not inferable from the
+short user request alone. Case 24 records its complete-draft precondition in a
+note. Choice-only payloads provide these notes as separate system context and
+leave the user prompt unchanged; they never include expected tool names or answers.
+Manual tables show the same notes for the learner to select the right host/state.
+
+Expected arguments contain only asserted query meaning and required inputs.
+Removed the unsolicited product-search limit and redundant default limits/months
+from the rewritten cases. Offline validation still parses every expected input
+against the real published schema, so source-required inputs cannot be omitted.
+The scorer validates the complete model input, compares only explicit expected
+keys against normalized actual values, and rejects schema-invalid extra fields.
+It permits other schema-valid optional values; full semantic appropriateness still
+needs manual review. New offline checks prevent losing the confusable tool groups
+and verify notes stay outside the user prompt. No Claude API portion was run.
+
+Updated both manual expectation tables only after verifying every existing result
+cell was empty. First pass and Final remain empty. Offline eval validation and all
+ten eval checks passed; typecheck passed. The full local npm test run exited 0:
+33 Node checks passed and `Isolated suites: 26 passed, 0 failed, 26 total.`
+The real tool snapshot still matches discovery. No model eval or cloud operation
+was run, and no GitHub secret is required for these checks.
+
 ## Capacity and manual work
 
 See RESOURCE-PLAN.md for official free-plan limits checked 2026-12-14 and the
