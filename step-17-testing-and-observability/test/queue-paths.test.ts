@@ -9,7 +9,8 @@ import { forTenant } from '../src/postgres';
 import { companyEvents } from '../src/company-events';
 
 let a: Awaited<ReturnType<typeof signedInIdentity>>, b: typeof a;
-const jobs: { identity: typeof a; importId: string; id: number; foreignId: number }[] = [];
+const jobs: { identity: typeof a; importId: string; requestId:string; id: number; foreignId: number }[] = [];
+const requestIds=new Map<string,string>();
 beforeAll(async () => {
   await setupAuthFor(['queue-path-shared','queue-path-enterprise']);
   await env.AUTH_DB.exec('DELETE FROM jwks;');
@@ -22,7 +23,9 @@ type ToolResult = { isError?: boolean; structuredContent?: Record<string, unknow
 async function tool(identity: typeof a, name: string, args: object = {}): Promise<ToolResult> {
   const response = await request('tools/call', { name, arguments: args }, identity.bearer);
   expect(response.status).toBe(200);
-  return (await response.json<{result:ToolResult}>()).result;
+  const result=(await response.json<{result:ToolResult}>()).result;
+  if(name==='bulk_import_orders'&&typeof result.structuredContent?.importId==='string')requestIds.set(result.structuredContent.importId,response.headers.get('X-Request-Id')??'');
+  return result;
 }
 async function context(identity: typeof a) {
   const ctx = await resolveTenant(env.AUTH_DB,identity.userId,identity.company);
@@ -47,7 +50,8 @@ it('runs MCP import through real queue delivery and the Worker consumer, with ow
     const started = await tool(identity,'bulk_import_orders',{csv});
     expect(started.isError).not.toBe(true);
     const importId = String(started.structuredContent!.importId);
-    jobs.push({identity,importId,id,foreignId});
+    const requestId=requestIds.get(importId)!;expect(requestId).toMatch(/^[a-f0-9-]{36}$/);
+    jobs.push({identity,importId,requestId,id,foreignId});
     await eventually(async () => (await tool(identity,'get_import_status',{importId})).structuredContent?.finished === true);
     expect((await tool(identity,'get_import_status',{importId})).structuredContent).toMatchObject({rowsDone:2,rowsFailed:1,finished:true});
     expect((await tool(foreign,'get_import_status',{importId})).isError).toBe(true);
@@ -74,11 +78,16 @@ it('runs scheduled outbox -> real event queue -> Worker consumer -> tenant Durab
   for (const identity of [a,b]) {
     await eventually(async () => (await runInDurableObject(companyEvents(identity.company),(_instance,state)=>state.storage.get<string>('last-threshold:2026-12'))) !== undefined);
     const tenant = await context(identity);
-    const events = await forTenant(tenant,async(db,org)=>(await db.query<{name:string;attempts:number;published:boolean}>(
-      'SELECT name,attempts,published_at IS NOT NULL AS published FROM sales.event_outbox WHERE org_id=$1',[org])).rows);
+    await eventually(async()=>forTenant(tenant,async(db,org)=>{
+      const rows=(await db.query<{n:number}>('SELECT count(*)::integer AS n FROM sales.event_outbox WHERE org_id=$1 AND published_at IS NOT NULL AND attempts>=2',[org])).rows;
+      return rows[0].n===3;
+    }));
+    const events = await forTenant(tenant,async(db,org)=>(await db.query<{name:string;attempts:number;published:boolean;request_id:string}>(
+      'SELECT name,attempts,request_id,published_at IS NOT NULL AS published FROM sales.event_outbox WHERE org_id=$1',[org])).rows);
     expect(events.filter(e=>e.name==='order.created')).toHaveLength(2);
     expect(events.filter(e=>e.name==='sales.threshold_reached')).toHaveLength(1);
-    expect(events.every(e=>e.published&&e.attempts>=2)).toBe(true);
+    expect(events.every(e=>e.published&&e.attempts>=2),'all event consumers completed delivery bookkeeping').toBe(true);
+    expect(events.every(e=>e.request_id===jobs.find(job=>job.identity===identity)!.requestId),'outbox request IDs match the originating HTTP request').toBe(true);
     expect(await runInDurableObject(companyEvents(identity.company),(_instance,state)=>state.storage.get('org'))).toBe(identity.company);
     const recent = await tool(identity,'list_recent_events',{limit:20});
     expect(recent.isError).not.toBe(true);

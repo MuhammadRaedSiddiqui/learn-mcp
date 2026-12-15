@@ -6,6 +6,7 @@ import { mcp } from "@better-auth/mcp";
 import { createAuthMiddleware } from "better-auth/api";
 import { isAllowedRedirectUri } from "./redirect-policy";
 import { MCP_SCOPES } from './permissions';
+import { diagnostic } from './observability';
 
 export const companyClaim = "https://learn-mcp.example/claims/org_id";
 export const userClaim = "https://learn-mcp.example/claims/user_id";
@@ -22,6 +23,8 @@ export function createAuth(settings: {
   const origin = new URL(settings.baseURL).origin;
   const resource = `${origin}/mcp`;
   return betterAuth({
+    // Library messages/args may contain credentials or email addresses.
+    logger: { log: () => diagnostic('auth','AuthenticationError') },
     database: settings.database,
     secret: settings.secret,
     baseURL: origin,

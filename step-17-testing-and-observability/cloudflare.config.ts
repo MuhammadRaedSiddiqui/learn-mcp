@@ -27,7 +27,12 @@ export default defineConfig({
       "global_fetch_strictly_public",
       "fetch_redirect_error",
     ],
-        observability: { enabled: true },
+    observability: {
+      enabled: true,
+      redactQueryString: true,
+      logs: { enabled: true, headSamplingRate: 1, persist: true, invocationLogs: false },
+      traces: { enabled: true, headSamplingRate: 1, persist: true },
+    },
     triggers: [
       triggers.scheduled({
         schedule: "* * * * *",

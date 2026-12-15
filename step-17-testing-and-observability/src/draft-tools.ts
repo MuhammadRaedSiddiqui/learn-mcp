@@ -25,7 +25,7 @@ async function run(write: boolean, action: () => Promise<Record<string, unknown>
 }
 export function registerDraftTools(server: McpServer) {
   server.registerTool('add_to_draft', {
-    description: 'Build an order over several messages. Add product quantities to your saved draft using the same customer and date each time. Maximum 25 distinct products and 10,000 units per product. Repeated additions increase quantities.',
+    description: "Build an order draft across messages; submit_draft saves the order. Use the same customer and date each time. Maximum 25 distinct products and 10,000 units per product. Repeated additions increase quantities.",
     inputSchema: createInput, outputSchema: output,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async input => run(true, async () => ({ draft: await userState().add(input) })));
@@ -40,7 +40,7 @@ export function registerDraftTools(server: McpServer) {
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   }, async () => run(true, async () => ({ ...await userState().clear(operationContext.getStore()?.confirmedTarget) })));
   server.registerTool('submit_draft', {
-    description: 'Save your draft as an order using current catalog prices, then clear it. Retry this tool after an uncertain response: the frozen draft ID and reserved order ID prevent duplicate orders. With no new draft, returns the last submission receipt.',
+    description: "Place your draft as an order at current catalog prices, then clear it. Retry this tool after an uncertain response: the frozen draft ID and reserved order ID prevent duplicate orders. With no new draft, returns the last submission receipt.",
     inputSchema: empty, outputSchema: output,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async () => run(true, async () => {

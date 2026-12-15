@@ -1,4 +1,5 @@
 import { DurableObject, env } from 'cloudflare:workers';
+import { diagnostic } from './observability';
 import { tenant, tenantObjectName, tenantKey } from './tenant';
 import { createInput, createOutput } from './order-schema';
 import { z } from 'zod';
@@ -172,7 +173,7 @@ export class UserState extends DurableObject<Env> {
       // Its editable draft expires; the recovery record must never lose its ID.
       if (draft.submitting) await storage.put('pending', draft);
       await storage.delete('draft');
-      console.info('Draft expiration service completed.', { userId:'service:draft-expiry', result:draft.submitting?'recovery-retained':'expired' });
+      diagnostic('draft.expiry',null);
     });
   }
 }

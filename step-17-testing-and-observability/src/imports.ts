@@ -5,6 +5,7 @@ import { resolveTenant, tenant, tenantContext, type TenantContext } from './tena
 import { saveOrder, SalesInputError } from './orders';
 import { createInput } from './order-schema';
 import { AuthorityRefused, requireAuthority } from './authority';
+import { observeOperation, diagnostic } from './observability';
 
 export const MAX_CSV_BYTES = 32_768;
 const header = ['customer_id', 'ordered_on', 'product_id', 'quantity'];
@@ -56,7 +57,7 @@ export async function startImport(csv: string) {
   try {
     for (let i = 0; i < rows.length; i += 50) {
       await requireAuthority(ctx, 'admin');
-      await env.ORDER_IMPORTS.send({ tenant: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId }, importId, rows: rows.slice(i, i + 50) });
+      await observeOperation('queue.send',ctx,()=>env.ORDER_IMPORTS.send({ tenant: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId }, importId, rows: rows.slice(i, i + 50) }));
     }
   } catch {
     // Preserve committed outcomes if a partial enqueue succeeded; close everything else.
@@ -132,9 +133,9 @@ export async function consumeQueue(batch: MessageBatch<unknown>) {
   if (!['learn-mcp-step-17-order-imports', 'learn-mcp-step-17-order-imports-dlq'].includes(batch.queue)) throw new Error('Unexpected queue.');
   for (const message of batch.messages) {
     const parsed = messageSchema.safeParse(message.body);
-    if (!parsed.success) { console.error('Discarded malformed import envelope; no data written.'); message.ack(); continue; }
+    if (!parsed.success) { diagnostic('queue.invalid','ValidationError'); message.ack(); continue; }
     try {
-      await consumeImport(parsed.data, batch.queue.endsWith('-dlq'));
+      await observeOperation('queue.consume',parsed.data.tenant,()=>consumeImport(parsed.data, batch.queue.endsWith('-dlq')));
       message.ack();
     } catch (error) {
       if (temporary(error)) { message.retry({ delaySeconds: 30 }); continue; }

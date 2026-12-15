@@ -20,6 +20,7 @@ import {registerEventTestSubscriber,testCallback} from './event-test-subscriber'
 import { MCP_SCOPES, validAccessClaims, missingOperationScope, scopeDenied } from './permissions';
 import { operationContext, verifyRequestState, type Operation } from './confirmation';
 import { secureRegistrations } from './tool-security';
+import { observeTool, identifyTool, diagnostic } from './observability';
 
 function createServer(): McpServer {
   const server = new McpServer({ name: "learn-mcp-step-17", version: "0.1.0" }, {
@@ -40,20 +41,18 @@ function createServer(): McpServer {
   return server;
 }
 
-const handler = createMcpHandler(createServer, { route: "/mcp", legacy: "stateless", corsOptions: false });
+const handler = createMcpHandler(createServer, { route: "/mcp", legacy: "stateless", corsOptions: false, onerror: () => diagnostic('protocol','ProtocolError') });
 
-export default {
-  async queue(batch, _env, _ctx) { if(batch.queue==='learn-mcp-step-17-events')await consumeEvents(batch);else await consumeQueue(batch); },
+const implementation = {
+  async queue(batch, _env, _ctx) {
+    try{if(batch.queue==='learn-mcp-step-17-events')await consumeEvents(batch);else await consumeQueue(batch);}
+    catch{diagnostic('queue.failure','Error');throw new Error('Queue processing failed.');}
+  },
   async scheduled(_controller,_env,ctx) {ctx.waitUntil(dispatchOutbox());},
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = new URL(env.BETTER_AUTH_URL).origin;
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === 'POST') {
-      const body = await readRequestBody(request, 131072);
-      if (body.tooLarge) return new Response('413 Request body exceeds 131,072 bytes.', { status: 413, headers: { 'Cache-Control': 'no-store' } });
-      request = new Request(request.url, { method: request.method, headers: request.headers, body: body.text, redirect: request.redirect });
-    }
     // Exact origins prevent browser requests from untrusted sites. OAuth
     // redirect destinations are validated independently by Better Auth.
     const requestOrigin = request.headers.get("Origin");
@@ -84,8 +83,10 @@ export default {
             "WWW-Authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", error="invalid_token"`,
           } });
         }
+        const requestId = identifyTool(userId,orgId);
         const current = await resolveTenant(env.AUTH_DB, userId, orgId);
         if (!current) return new Response("403 Forbidden: company membership is required.", { status: 403 });
+        if(requestId)current.requestId=requestId;
         current.tokenExpiresAt = claims.exp as number;
         const callerState = env.USER_STATE.getByName(tenantObjectName(current));
         const rate = await callerState.consumeCall();
@@ -168,6 +169,34 @@ export default {
     if (requestOrigin) { headers.set("Access-Control-Allow-Origin", requestOrigin); headers.set("Vary", "Origin"); }
     headers.set("Access-Control-Expose-Headers", "WWW-Authenticate");
     return new Response(response.body, { status: response.status, headers });
+  },
+} satisfies ExportedHandler<Env>;
+
+export default {
+  ...implementation,
+  async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
+    const started=performance.now();
+    const isMcp=new URL(request.url).pathname==='/mcp';
+    let toolCall=request.headers.get('Mcp-Method')==='tools/call', name:unknown=request.headers.get('Mcp-Name');
+    if(request.method==='POST'){
+      let body:Awaited<ReturnType<typeof readRequestBody>>;
+      try{body=await readRequestBody(request,131072);}
+      catch(error){
+        if(isMcp)return observeTool(name,async()=>{throw error;},started);
+        diagnostic('protocol','ProtocolError');return new Response('Invalid request body',{status:400});
+      }
+      if(body.tooLarge){
+        const reject=async()=>new Response('413 Request body exceeds 131,072 bytes.',{status:413,headers:{'Cache-Control':'no-store'}});
+        return isMcp?observeTool(name,reject,started):reject();
+      }
+      try{
+        const rpc=JSON.parse(body.text);
+        if(typeof rpc?.method==='string'){toolCall=rpc.method==='tools/call';name=toolCall?rpc.params?.name:undefined;}
+      }catch{/* Existing handler reports malformed JSON. */}
+      request=new Request(request.url,{method:request.method,headers:request.headers,body:body.text,redirect:request.redirect});
+    }
+    const run=()=>implementation.fetch(request,env,ctx);
+    return isMcp&&toolCall?observeTool(name,run,started):run();
   },
 } satisfies ExportedHandler<Env>;
 

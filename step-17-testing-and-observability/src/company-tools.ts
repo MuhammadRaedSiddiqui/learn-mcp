@@ -2,6 +2,7 @@ import { writeLimit } from "./user-state";
 import { env } from "cloudflare:workers";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { diagnostic } from './observability';
 import { createAuth } from "./auth";
 import { forTenant } from "./postgres";
 import { tenant, tenantKey, resolveTenant, type TenantContext } from "./tenant";
@@ -92,7 +93,7 @@ export function registerCompanyTools(server: McpServer) {
   }, false));
 
   server.registerTool("get_company_settings", {
-    description: "Read the signed-in company's currency, fiscal year start month and sales threshold.",
+    description: "Read company preferences: currency, fiscal year start and saved salesThreshold. This is separate from the event alert threshold set by configure_sales_threshold.",
     inputSchema: noInput,
     outputSchema: settingsSchema,
     annotations: read,
@@ -111,13 +112,13 @@ export function registerCompanyTools(server: McpServer) {
     }).catch(() => null);
     if (!settings) return failure("Company settings are unavailable. Retry shortly.");
     await env.TENANT_KV.put(key, JSON.stringify(settings), { expirationTtl: 60 }).catch(() => {
-      console.warn("Company settings cache write failed", { tenant: tenantKey(ctx), requestId: ctx.requestId });
+      diagnostic('settings.cache','Error',ctx);
     });
     return result(settings, "Company settings.");
   });
 
   server.registerTool("update_company_settings", {
-    description: "Replace the signed-in company's currency, fiscal year start month and sales threshold. Company admins only.",
+    description: "Replace company currency, fiscal year start and saved salesThreshold preferences. Company admins only. This threshold is separate from the event alert threshold; use configure_sales_threshold for alerts.",
     inputSchema: settingsSchema,
     outputSchema: settingsSchema,
     annotations: { ...change, destructiveHint: true, idempotentHint: true },
@@ -135,7 +136,7 @@ export function registerCompanyTools(server: McpServer) {
     try {
       await env.TENANT_KV.delete(tenantKey(ctx, "settings"));
     } catch {
-      console.warn("Company settings cache invalidation failed", { tenant: tenantKey(ctx), requestId: ctx.requestId });
+      diagnostic('settings.cache','Error',ctx);
       return result(settings, "Settings saved. Cached reads may take up to a minute to refresh.");
     }
     return result(settings, "Company settings saved.");

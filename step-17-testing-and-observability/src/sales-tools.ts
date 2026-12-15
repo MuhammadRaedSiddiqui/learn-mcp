@@ -135,7 +135,7 @@ export function registerSalesTools(server: McpServer) {
   }
 
   server.registerTool("describe_schema", {
-    description: "Use when asked how the sales database is organized or how its five tables join. Returns column names and primary and foreign keys. Includes no sample rows.",
+    description: "Discover available sales tables, columns and joins. Returns column names and primary and foreign keys for the five sales tables, with no sample rows.",
     inputSchema: z.strictObject({}),
     outputSchema: schemaOutput,
     annotations,
@@ -145,7 +145,7 @@ export function registerSalesTools(server: McpServer) {
   }));
 
   server.registerTool("answer_business_question", {
-    description: "Answer a supported sales metric, ranking or order count for the signed-in company. Returns exact database figures as text; revenue uses recorded sale prices in sale currency. Date boundaries are inclusive. Returns at most 50 result rows; a limited ranking is not a complete total.",
+    description: "Compute supported sales metrics, rankings or order counts as exact figures in text for the signed-in company. Revenue uses recorded sale prices in sale currency. Date boundaries are inclusive. Returns at most 50 result rows; a limited ranking is not a complete total.",
     inputSchema: questionInput,
     outputSchema: answerOutput,
     annotations,
@@ -156,7 +156,7 @@ export function registerSalesTools(server: McpServer) {
   }));
 
   server.registerTool("compare_designs", {
-    description: "Use to explain why the old sales spreadsheet could disagree with the normalized database, including customers listed in two cities. Runs the same supported question on both designs for the signed-in company.",
+    description: "Diagnose spreadsheet-versus-normalized discrepancies, including customers listed in two cities. Runs the same supported question on both designs for the signed-in company.",
     inputSchema: questionInput,
     outputSchema: comparisonOutput,
     annotations,
@@ -178,7 +178,7 @@ export function registerSalesTools(server: McpServer) {
   }));
 
   registerAppTool(server, "list_orders", {
-    description: "Show orders: opens the OrdersTable widget with recent orders for the signed-in company. Filter by inclusive dates, customer or product. Returns at most 25 orders per page; pass the returned nextCursor as cursor with the same filters. A page count is not the month's total order count.",
+    description: "Browse individual order records in OrdersTable for the signed-in company. Filter by inclusive dates, customer or product. Returns at most 25 orders per page; pass the returned nextCursor as cursor with the same filters. A page count is not the month's total order count.",
     _meta: { ui: { resourceUri: widgetUris.orders } },
     inputSchema: listInput,
     outputSchema: listOutput,
@@ -197,7 +197,7 @@ export function registerSalesTools(server: McpServer) {
   }));
 
   registerAppTool(server, "get_sales_summary", {
-    description: "Show a sales trend or sales summary: opens the SalesChart widget with aggregated revenue totals in sale currency, using recorded prices. Default groups by month; optionally group by product or customer and filter dates. Returns at most 25 totals, no raw orders.",
+    description: "Display a revenue chart by month, product or customer. Uses recorded sale prices in sale currency; month is the default. Filter by dates. Returns at most 25 totals, no raw orders.",
     _meta: { ui: { resourceUri: widgetUris.sales } },
     inputSchema: summaryInput,
     outputSchema: summaryOutput,
@@ -227,7 +227,7 @@ export function registerSalesTools(server: McpServer) {
   const catalogRow = z.object({ id: recordId, name: z.string() });
   const formOutput = z.object({ customers: z.array(catalogRow).max(25), products: z.array(catalogRow).max(25) });
   registerAppTool(server, 'open_order_form', {
-    description: 'Add or create an order: opens the OrderForm widget so the user can enter a customer, date and product quantities. Call this when asked to add/create an order interactively. This tool only loads company catalog suggestions; submitting the form calls create_order through the host.',
+    description: "Open interactive order entry in OrderForm; this call saves no order. Loads company customer and product suggestions so the user can enter details. Submitting the form calls create_order through the host.",
     inputSchema: z.strictObject({}), outputSchema: formOutput, annotations,
     _meta: { ui: { resourceUri: widgetUris.form } },
   }, async () => run(async (client, orgId) => {
@@ -237,7 +237,7 @@ export function registerSalesTools(server: McpServer) {
   }));
 
   registerAppTool(server, "create_order", {
-    description: "Submit an order for an existing customer and products in the signed-in company. Uses current catalog prices. Returns the new order ID. To show an interactive form first, call open_order_form. Do not retry an uncertain submission without checking recent orders.",
+    description: "Create one order from supplied customer, date and items at current catalog prices; returns its ID. For an existing draft use submit_draft; for interactive entry use open_order_form. Do not retry an uncertain submission without checking recent orders.",
     _meta: { ui: { resourceUri: widgetUris.form, visibility: ['app', 'model'] } },
     inputSchema: createInput,
     outputSchema: createOutput,

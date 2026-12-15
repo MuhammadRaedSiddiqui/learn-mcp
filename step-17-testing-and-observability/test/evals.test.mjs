@@ -62,7 +62,7 @@ test('keeps confusable cases and puts capability/state context in notes, outside
     for (const c of bad.filter(c=>c.expected.tool===name)) c.expected={tool:'describe_schema',arguments:{},widget:'none'};
     assert.throws(()=>validateCases(bad,tools),/confusable tool coverage/);
   }
-  for (const id of ['sales-24','sales-26','sales-27']) {
+  for (const id of ['sales-24','sales-26','sales-28']) {
     const c=cases.find(c=>c.id===id);
     assert.ok(c.note);
     const payload=choicePayload(c,tools,config);
@@ -71,6 +71,13 @@ test('keeps confusable cases and puts capability/state context in notes, outside
     assert.doesNotMatch(c.prompt,/MCP|widget|confirmation/);
     assert.ok(!c.note.includes(c.expected.tool));
   }
+  const background=cases.find(c=>c.id==='sales-27');
+  assert.equal(background.note,undefined);
+  assert.equal(choicePayload(background,tools,config).system,undefined);
+  assert.equal(background.expected.tool,'start_sales_report');
+  assert.equal(background.expected.widget,'none');
+  assert.match(background.prompt,/check back.*later/i);
+  assert.doesNotMatch(background.prompt,/MCP|Tasks|capabilit/i);
 });
 test('API payload builders omit tool_choice and default-disable all connector writes', () => {
   const choice = choicePayload(cases[0],tools,config);

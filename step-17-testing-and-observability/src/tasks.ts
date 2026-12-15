@@ -1,3 +1,4 @@
+import { observeOperation } from './observability';
 import { z } from 'zod';
 import { env } from 'cloudflare:workers';
 import { forTenant } from './postgres';
@@ -29,7 +30,7 @@ export class TaskNotFound extends Error {}
 class TaskCancellationError extends Error {}
 
 async function terminateTask(runId: string): Promise<void> {
-  try { await (await env.SALES_REPORT.get(runId)).terminate(); }
+  try { await observeOperation('workflow.terminate',tenant(),async()=>(await observeOperation('workflow.get',tenant(),()=>env.SALES_REPORT.get(runId))).terminate()); }
   catch {
     throw new TaskCancellationError('Cancellation could not be confirmed. Check the task and retry the request.');
   }
@@ -60,7 +61,7 @@ async function readTaskRow(runId: string): Promise<TaskRow> {
 
 async function workflowStatus(runId: string): Promise<string> {
   try {
-    const runtime = await (await env.SALES_REPORT.get(runId)).status();
+    const runtime = await observeOperation('workflow.status',tenant(),async()=>(await observeOperation('workflow.get',tenant(),()=>env.SALES_REPORT.get(runId))).status());
     const status = (runtime as { status?: unknown }).status;
     return typeof status === 'string' ? status : 'unknown';
   } catch {
@@ -302,11 +303,11 @@ export async function updateTaskResultFor(runId: string, inputResponses: unknown
   }
   const confirmed = response.action === 'accept' && response.content.confirm === true;
   try {
-    const workflow = await env.SALES_REPORT.get(taskId);
+    const workflow = await observeOperation('workflow.get',ctx,()=>env.SALES_REPORT.get(taskId));
     await requireAuthority(ctx);
-    await workflow.sendEvent({
+    await observeOperation('workflow.signal',ctx,()=>workflow.sendEvent({
       type: SIZE_CONFIRM_EVENT, payload: { confirmed, confirmerId: ctx.userId },
-    });
+    }));
   } catch {
     throw new ReportInputError('Confirmation delivery was not confirmed. Check the task; if it is still waiting, send the answer again.');
   }

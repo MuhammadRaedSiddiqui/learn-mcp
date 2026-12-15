@@ -1,3 +1,4 @@
+import { observeOperation } from './observability';
 import { env } from 'cloudflare:workers';
 import type { Client } from 'pg';
 import { forTenant } from './postgres';
@@ -50,7 +51,7 @@ export async function startReport(year: number) {
   }, 'write');
   try {
     await requireAuthority(current);
-    await env.SALES_REPORT.create({ id: runId, params: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId, runId, months: 12 } });
+    await observeOperation('workflow.create',ctx,()=>env.SALES_REPORT.create({ id: runId, params: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId, runId, months: 12 } }));
   } catch {
     // Creation can succeed even if its response is lost. Preserve the receipt,
     // never create a second run automatically, and let status reconcile it.
@@ -75,7 +76,7 @@ export async function startTaskReport(year: number, months: number) {
   }, 'write');
   try {
     await requireAuthority(current);
-    await env.SALES_REPORT.create({ id: runId, params: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId, runId, months } });
+    await observeOperation('workflow.create',ctx,()=>env.SALES_REPORT.create({ id: runId, params: { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId, runId, months } }));
   } catch {
     return { runId, warning: 'Workflow start was not confirmed. Check this task before starting another; ask your administrator if it remains pending.' };
   }
@@ -97,7 +98,7 @@ export async function reportStatus(runId: string) {
   if (!terminal.includes(status)) {
     // Recovery if the Workflow's failure-bookkeeping step itself could not reach Neon.
     try {
-      const runtime = await (await env.SALES_REPORT.get(runId)).status();
+      const runtime = await observeOperation('workflow.status',ctx,async()=>(await observeOperation('workflow.get',ctx,()=>env.SALES_REPORT.get(runId))).status());
       if (runtime.status === 'errored') { status = 'failed'; reason = 'The report could not finish after retries.'; }
     } catch { /* A transient status lookup does not replace durable progress. */ }
   }
@@ -123,9 +124,9 @@ export async function approveReport(runId: string) {
     await db.query('UPDATE sales.report_runs SET approver_user_id=$3,updated_at=now() WHERE org_id=$1 AND run_id=$2', [org,runId,ctx.userId]);
   }, 'write');
   try {
-    const workflow = await env.SALES_REPORT.get(runId);
+    const workflow = await observeOperation('workflow.get',ctx,()=>env.SALES_REPORT.get(runId));
     await requireAuthority(ctx, 'admin');
-    await workflow.sendEvent({ type: APPROVAL_EVENT, payload: { approverId: ctx.userId } });
+    await observeOperation('workflow.signal',ctx,()=>workflow.sendEvent({ type: APPROVAL_EVENT, payload: { approverId: ctx.userId } }));
   } catch { throw new ReportInputError('Approval delivery was not confirmed. Check status; if still waiting, the same admin can retry approval.'); }
   return { runId, approvalSent: true as const };
 }

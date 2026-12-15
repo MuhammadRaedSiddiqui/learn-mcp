@@ -16,6 +16,9 @@ test('typed configuration carries every prior deployment setting and binding', (
   for (const name of ['UserState','CompanyEvents']) assert.deepEqual(workerConfig.exports[name], { type: 'durable-object', storage: 'sqlite' });
   assert.deepEqual(workerConfig.exports.GenerateSalesReport, { type: 'workflow', name: old.workflows[0].name });
   assert.equal(actual.observability.enabled, true);
+  assert.equal(actual.observability.redactQueryString, true);
+  assert.deepEqual(actual.observability.logs,{enabled:true,headSamplingRate:1,persist:true,invocationLogs:false});
+  assert.deepEqual(actual.observability.traces,{enabled:true,headSamplingRate:1,persist:true});
   for (const b of [...actual.hyperdrive,...actual.kv_namespaces]) assert.match(b.id, /^0{32}$/);
   assert.equal(actual.d1_databases[0].database_id, '00000000-0000-0000-0000-000000000000');
   assert.ok(!JSON.stringify(workerConfig).includes('step-16'));

@@ -19,7 +19,7 @@ const approvalResult = z.strictObject({ runId: z.uuid(), approvalSent: z.literal
 export function registerReportTools(server: McpServer) {
   // Tasks-capable requests are handled by the authenticated adapter in tasks.ts.
   registerAppTool(server, 'generate_sales_report', {
-    description: 'Start a sales report as a standard MCP task and return its task handle at once (task ID = run ID). Track it with tasks/get until completed, answer the size confirmation with tasks/update when it asks for input, or stop it with tasks/cancel. For clients without Tasks support use start_sales_report and get_report_status instead.',
+    description: "Tasks-managed sales report with progress, input and cancellation. Returns a task handle immediately (task ID = run ID). Track with tasks/get until completed, answer size confirmation with tasks/update, or stop with tasks/cancel. For clients without Tasks support use start_sales_report and get_report_status instead.",
     _meta: { ui: { resourceUri: widgetUris.task } },
     inputSchema: reportInput,
     outputSchema: reportOutput,
@@ -35,7 +35,7 @@ export function registerReportTools(server: McpServer) {
     };
   }));
   server.registerTool('start_sales_report', {
-    description: 'Start a year of sales reporting for the signed-in company and return a run ID immediately. Each call starts a NEW report. Check get_report_status until waiting, then ask a company admin to approve_report; done means published.',
+    description: "Hand off a standard 12-month sales report and check back later using get_report_status. Returns a run ID immediately. Each call starts a NEW report. When waiting, ask a company admin to approve_report; done means published.",
     inputSchema: z.strictObject({ year: yearSchema }), outputSchema: startResult,
     // Creates one new durable job per call; only our company database/service is involved.
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

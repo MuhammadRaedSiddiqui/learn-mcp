@@ -5,6 +5,7 @@ import { tenant, tenantContext, resolveTenant } from './tenant';
 import { userState, writeLimit } from './user-state';
 import { businessArguments, confirmationFields, confirmationGate, confirmedTools, operationContext } from './confirmation';
 import { toolScopes } from './permissions';
+import { noteError } from './observability';
 
 const adminTools = new Set(['list_company_members','update_company_settings','update_company_playbook','invite_member','remove_member','add_policy_document','bulk_import_orders','approve_report','configure_sales_threshold']);
 const failure = (text: string): CallToolResult => ({ isError: true, content: [{ type: 'text', text }] });
@@ -76,7 +77,8 @@ export function secureRegistrations(server: McpServer): void {
             await audit(isInputRequiredResult(result) ? 'input_required' : result.isError ? 'error' : 'success');
             return isInputRequiredResult(result) ? result : untrustedResult(result);
           });
-        } catch {
+        } catch (error) {
+          noteError(error);
           await audit('error').catch(() => {});
           return failure('The tool request could not be completed. No private error details are exposed. Check the current state before retrying a write.');
         }

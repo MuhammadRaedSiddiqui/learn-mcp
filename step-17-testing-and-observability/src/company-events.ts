@@ -4,6 +4,7 @@ import { cursorFor,eventView,headPosition,lookupEvent,readEvents } from './event
 import { envelope,queuedEvent,occurrence,type QueuedEvent,type Occurrence } from './event-schema';
 import { CallbackError,postWebhook,verifyCallback,signedHeaders,equalText } from './event-webhook';
 import { pendingOutbox, markOutbox } from './outbox-service';
+import { observeOperation, diagnostic } from './observability';
 
 export type Subscription={id:string;orgId:string;userId:string;name:Occurrence['name'];url:string;secret:string;expires:number;position:string};
 type TestReceiver={secret:string;expires:number;events:Occurrence[];seen:string[]};
@@ -87,14 +88,15 @@ export class CompanyEvents extends DurableObject<Env> {
     if(!await this.bind(msg.orgId))return {rejected:true};
     const current=await resolveTenant(this.env.AUTH_DB,msg.userId,msg.orgId);
     if(!current)return; // Revoked producer cannot initiate background sends.
+    current.requestId=msg.requestId;
     const row=await lookupEvent(current,msg); // Never trust a queue-carried payload.
     // A real queue receipt also closes the send/mark race when the cron failed after enqueue.
     if(!await resolveTenant(this.env.AUTH_DB,msg.userId,msg.orgId))return;
     await markOutbox(current,msg.eventId);
-    const run=this.serial.then(async()=>{
+    const run=this.serial.then(()=>observeOperation('event.dispatch',current,async()=>{
       await this.drain();
       if(row.name==='sales.threshold_reached')await this.ctx.storage.put('last-threshold:'+('month' in row.data?row.data.month:''),row.event_id);
-    });
+    }));
     this.serial=run.catch(()=>{});
     await run;
   }
@@ -163,7 +165,7 @@ export async function dispatchOutbox() {
     else if(route.tier==='enterprise'&&route.binding==='HYPERDRIVE_ENTERPRISE')ctx={...service,tier:'enterprise',binding:'HYPERDRIVE_ENTERPRISE'};
     else continue;
     try {await publishPending(ctx);}
-    catch {console.error('Outbox dispatch will retry on the next cron.',{orgId:ctx.orgId,userId:ctx.userId,requestId:ctx.requestId});}
+    catch {diagnostic('outbox.retry','Error',ctx);}
   }
 }
 import { forTenant } from './postgres';
@@ -174,8 +176,8 @@ export async function publishPending(ctx:TenantContext) {
     const producer=await resolveTenant(env.AUTH_DB,row.user_id,ctx.orgId);
     if(!producer||producer.binding!==ctx.binding) {await markOutbox(ctx,row.event_id,true);continue;}
     const msg={...envelope.parse({orgId:ctx.orgId,userId:row.user_id,requestId:row.request_id}),eventId:row.event_id};
-    await env.EVENTS.send(msg);
-    await markOutbox(ctx,row.event_id);
+    await observeOperation('queue.send',msg,()=>env.EVENTS.send(msg));
+    await markOutbox({...ctx,requestId:row.request_id},row.event_id);
   }
 }
 export async function consumeEvents(batch:MessageBatch<unknown>) {
@@ -183,7 +185,7 @@ export async function consumeEvents(batch:MessageBatch<unknown>) {
   for(const message of batch.messages) {
     const parsed=queuedEvent.safeParse(message.body);
     if(!parsed.success) {message.ack();continue;}
-    try {await companyEvents(parsed.data.orgId).dispatch(parsed.data);message.ack();}
+    try {await observeOperation('queue.consume',parsed.data,()=>companyEvents(parsed.data.orgId).dispatch(parsed.data));message.ack();}
     catch {message.retry({delaySeconds:30});}
   }
 }

@@ -5,6 +5,7 @@ import { APPROVAL_EVENT, MAX_PAGES, ReportCancelled, ReportRefused, SIZE_CONFIRM
 import { finishReport, publishReport, readReportPage, saveReport, withRun } from './reports';
 import { resolveTenant } from './tenant';
 import { AuthorityRefused } from './authority';
+import { observeOperation } from './observability';
 
 export const DATABASE_RETRY = { retries: { limit: 3, delay: '5 seconds', backoff: 'exponential' }, timeout: '2 minutes' } as const;
 
@@ -17,7 +18,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
     const databaseStep = async <T extends Rpc.Serializable<T>>(name: string, action: () => Promise<T>) => {
       currentStep = name;
       return step.do(name, DATABASE_RETRY, async () => {
-        try { return await action(); }
+        try { return await observeOperation('workflow.step',p,action); }
         catch (error) {
           // Keep the default name: the Workflow runtime uses it to suppress retries.
           if (error instanceof ReportCancelled) throw new NonRetryableError('The report was cancelled.');
