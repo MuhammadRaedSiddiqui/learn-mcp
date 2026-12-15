@@ -599,6 +599,77 @@ unmeasured until the manual runs. Stage 6 has not begun.
 | OBSERVABILITY.md | Documents telemetry fields, dashboard investigation, searches, correlation and what local tests cannot prove. |
 | NOTES.md | Records every before/after description, real validation/errors, decisions and file explanations. |
 
+## Stage 6: Architecture boundaries and deliberate failure
+
+The learner approved the five boundaries in ARCHITECTURE.md, including the
+whole-statement type-only import allowance, same-file tenant-helper identifiers,
+named secret readers and the password-redaction exception. No application code
+was changed. The baseline check passed over 44 src files, four widget files and
+31 tool input schemas.
+
+For the deliberate demonstration, the exact line `import { Client } from "pg";`
+was temporarily prepended to src/sales-tools.ts. Exact combined failure output
+(exit 1):
+
+```text
+FAIL R1 src/sales-tools.ts:1: Runtime pg import outside src/postgres.ts (only whole-statement import type is allowed).
+FAIL R4 src/sales-tools.ts:1: Tool/widget boundary must not import pg at runtime.
+Checked 44 src files, 4 widget files and 31 tool input schemas.
+Architecture check failed: 2 violation(s).
+```
+
+The edit was undone in a finally block, restoring the original bytes.
+`git diff -- src/sales-tools.ts` produced no output. The restored check passed
+(exit 0):
+
+```text
+Checked 44 src files, 4 widget files and 31 tool input schemas.
+Architecture check passed.
+```
+
+Additional isolated checker fixtures passed 23 checks: whole-statement type-only
+imports are allowed, while runtime/inline-type imports, require, dynamic imports,
+Client/Pool construction, forbidden Postgres internals, unscoped KV keys and
+unapproved credential readers fail. All seven forbidden identity field spellings
+were rejected through nested allOf/anyOf/oneOf/properties/items; customerId and
+orderId remained allowed. Missing folders, missing snapshots and empty snapshots
+failed closed. The disposable fixture copy was removed; source files were not
+changed by those checks.
+
+The 31 current tool input schemas contain no field whose name includes member,
+user, org or company. invite_member and remove_member each accept email (the
+target person), confirmationToken (the sealed approval retry token) and
+confirmationText (the user's confirmation word). They derive the acting user and
+company from verified server context. The recursive input-schema check passes
+because no forbidden identity property occurs; it does not exclude these tools.
+
+## Stage 7: Scoped Linux CI
+
+Added `.github/workflows/step-17.yml` at the repository root. Every push affecting
+this step or that workflow runs on ubuntu-24.04 with Node 24.23.0, matching the
+locally tested version and satisfying cf's installed ^24.22.0 engine requirement
+(the step package itself has no engines field). It installs locked dependencies
+with npm ci, runs typecheck, npm test and the architecture check. The full local
+test harness discovers both test/two-user.test.ts and test/tenancy/isolation.test.ts,
+creates disposable PGlite databases and uses emulated Worker bindings. No manually
+added GitHub secrets, deployment or Claude API evaluation is configured.
+
+Actions are pinned to full release commit SHAs verified against GitHub:
+[checkout v4.2.2](https://github.com/actions/checkout/commit/11bd71901bbe5b1630ceea73d27597364c9af683)
+and [setup-node v4.4.0](https://github.com/actions/setup-node/commit/49933ea5288caeca8642d1e84afbd3f7d6820020).
+The workflow has read-only contents permission and does not persist checkout
+credentials. It was read back and parsed as YAML; checks confirmed its push paths,
+Linux runner, action pins, Node version, working directory and command sequence.
+This is local configuration validation, not a successful GitHub Actions run.
+
+Local typecheck passed. The full npm test run exited 0: all 33 Node checks and
+all 27 Worker suites passed, including the independently signed-in two-user
+suite, shared/dedicated cross-tenant isolation, the real tools/list snapshot and
+widget tests. The final architecture check passed as well. No GitHub Actions run
+has occurred here. No secret file was opened, cloud/account command, remote
+database operation, deployment or Claude API call was run, and no Git staging,
+commit or push was performed. Stage 8 has not begun.
+
 ## Capacity and manual work
 
 See RESOURCE-PLAN.md for official free-plan limits checked 2026-12-14 and the
