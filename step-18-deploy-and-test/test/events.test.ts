@@ -219,7 +219,7 @@ it('the live test receiver verifies signatures, deduplicates, isolates users/com
 });
 it('verifies a public callback routed back into the same company Durable Object',async()=>{
   const object=companyEvents(org),receiver=(await object.testReceiver(org,'user-a','start'))!;
-  const callback=`https://learn-mcp-step-18.gfxposting.workers.dev/events/test-callback/${org}/user-a`;
+  const callback=`https://learn-mcp-step-18.himoshi052.workers.dev/events/test-callback/${org}/user-a`;
   const original=globalThis.fetch;
   let callbackCount=0;
   vi.spyOn(globalThis,'fetch').mockImplementation(async(input,init)=>{

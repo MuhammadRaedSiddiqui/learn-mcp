@@ -1,15 +1,15 @@
 {
-  "cloudflareAccountId": "be733d0f846d36991583f667e05faa05",
-  "d1DatabaseId": "PENDING-production_d1DatabaseId",
-  "kvNamespaceId": "PENDING-production_kvNamespaceId",
-  "hyperdriveSharedId": "PENDING-production_hyperdriveSharedId",
-  "hyperdriveEnterpriseId": "PENDING-production_hyperdriveEnterpriseId",
+  "cloudflareAccountId": "f52d1711723566b5ceb0b8d053a697e8",
+  "d1DatabaseId": "ff79b34e-999d-41bc-9c19-0a776b86248a",
+  "kvNamespaceId": "af4fc83a7d434d6b9c07b53b0ba6b422",
+  "hyperdriveSharedId": "84b8a56bef284317a37689cb37474fc4",
+  "hyperdriveEnterpriseId": "7e6014f89f4d42a7920f4ac3a25c70df",
   "workerName": "learn-mcp-step-18-production",
-  "workerOrigin": "https://learn-mcp-step-18-production.gfxposting.workers.dev",
+  "workerOrigin": "https://learn-mcp-step-18-production.himoshi052.workers.dev",
   "neonProjectName": "learn-mcp-2",
   "neonProjectId": "shy-tree-03096015",
-  "neonHost": "PENDING-production_neonHost",
+  "neonHost": "ep-mute-credit-biec9g74.c-5.ap-southeast-1.aws.neon.tech",
   "neonBranchName": "step-18-production",
-  "neonBranchId": "PENDING-production_neonBranchId",
+  "neonBranchId": "br-misty-band-bik67ati",
   "neonParentBranchId": "br-withered-cell-biawou6f"
 }

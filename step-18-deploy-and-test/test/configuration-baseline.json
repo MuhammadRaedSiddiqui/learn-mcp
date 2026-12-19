@@ -27,7 +27,7 @@
     ]
   },
   "vars": {
-    "BETTER_AUTH_URL": "https://learn-mcp-step-18.gfxposting.workers.dev",
+    "BETTER_AUTH_URL": "https://learn-mcp-step-18.himoshi052.workers.dev",
     "EMBEDDER": "workers-ai"
   },
   "ai": {
@@ -113,7 +113,7 @@
       }
     ]
   },
-  "account_id": "be733d0f846d36991583f667e05faa05",
+  "account_id": "f52d1711723566b5ceb0b8d053a697e8",
   "workflows": [
     {
       "class_name": "GenerateSalesReport",

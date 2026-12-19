@@ -63,7 +63,7 @@ For rollback from a regular release use the same function with the previous heal
 ```powershell
 $w = 'learn-mcp-step-18-staging'
 $env:STEP18_MODE = 'staging'
-$env:MCP_URL = 'https://learn-mcp-step-18-staging.gfxposting.workers.dev/mcp'
+$env:MCP_URL = 'https://learn-mcp-step-18-staging.himoshi052.workers.dev/mcp'
 $env:MCP_TOKEN = Read-Host 'Staging test token' -MaskInput
 npm run deploy:staging
 npx cf workers deployments list --worker $w

@@ -11,7 +11,7 @@ test('isolated mode identities, bindings and queue triggers', async () => {
     const name = 'learn-mcp-step-18' + (mode === 'dev' ? '' : '-' + mode);
     assert.equal(w.name,name);
     if (mode !== 'production') assert.ok(!w.domains?.length);
-    const host = w.domains?.[0] || name + '.gfxposting.workers.dev';
+    const host = w.domains?.[0] || name + '.himoshi052.workers.dev';
     assert.equal(w.env.BETTER_AUTH_URL.value,'https://' + host);
     assert.equal(w.env.AUTH_DB.name,name+'-auth');
     assert.equal(w.env.AI.type,'ai');

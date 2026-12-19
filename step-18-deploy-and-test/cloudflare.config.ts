@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
     },
   });
   return {
-    accountId: "be733d0f846d36991583f667e05faa05",
+    accountId: "f52d1711723566b5ceb0b8d053a697e8",
     worker: {
       ...implementation,
       ...(domain ? { domains: [domain] } : {}),
