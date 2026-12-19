@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { runRemoteChecks } from '../scripts/remote-tenancy-checks.mjs';
 import { runPreDeploy } from '../scripts/check-remote-tenancy.mjs';
-import { MEMBERSHIP_SQL, validateMemberships, validateReceiptStage } from '../scripts/deployment-policy.mjs';
+import { MEMBERSHIP_SQL, validateMemberships, validateReceiptStage, validateResourceConfig } from '../scripts/deployment-policy.mjs';
 import { PGlite } from '@electric-sql/pglite';
 
 // All settings, SQL responses and Cloudflare responses are public fixtures.
@@ -15,12 +16,11 @@ const tables = ['customers','categories','products','orders','order_items','comp
   'company_playbook_settings','policy_documents','policy_passages','imports','import_rows',
   'report_runs','report_pages','reports','event_settings','event_outbox','event_threshold_months'].map(n=>`sales.${n}`).concat('staging.flat_sales');
 const documents = ['credit','discounts','returns'];
+const recordedTargets = JSON.parse(readFileSync(new URL('../resource-targets.json', import.meta.url), 'utf8'));
+const parentTargets = JSON.parse(readFileSync(new URL('../../step-16-security-hardening/resource-targets.json', import.meta.url), 'utf8'));
 
 async function fixture(options={}) {
-  const target = {cloudflareAccountId:'a'.repeat(32),workerName:'learn-mcp-step-17',workerOrigin:'https://example.test',
-    d1DatabaseId:'11111111-1111-1111-1111-111111111111',kvNamespaceId:'b'.repeat(32),
-    hyperdriveSharedId:'c'.repeat(32),hyperdriveEnterpriseId:'d'.repeat(32),
-    neonHost:'ep-test.neon.tech',neonProjectId:'test-project',neonBranchId:'br-test'};
+  const target = structuredClone(recordedTargets);
   const config = {account_id:target.cloudflareAccountId,name:target.workerName,vars:{BETTER_AUTH_URL:target.workerOrigin},
     d1_databases:[{binding:'AUTH_DB',database_name:'learn-mcp-step-17-auth',database_id:target.d1DatabaseId}],
     kv_namespaces:[{binding:'TENANT_KV',id:target.kvNamespaceId}],
@@ -75,6 +75,47 @@ async function fixture(options={}) {
     }};
   return {deps,queries,calls,failures};
 }
+
+test('resource checks reject different binding IDs while preserving recorded targets',async()=>{
+  const f=await fixture();
+  const target=f.deps.targets();
+  const cases=[
+    ['D1',c=>{c.d1_databases[0].database_id='ffffffff-ffff-ffff-ffff-ffffffffffff';}],
+    ['KV',c=>{c.kv_namespaces[0].id='f'.repeat(32);}],
+    ['shared Hyperdrive',c=>{c.hyperdrive[0].id='f'.repeat(32);}],
+    ['enterprise Hyperdrive',c=>{c.hyperdrive[1].id='f'.repeat(32);}],
+  ];
+  assert.doesNotThrow(()=>validateResourceConfig(f.deps.config,target,target.cloudflareAccountId));
+  for(const [name,mutate] of cases){
+    const config=structuredClone(f.deps.config);mutate(config);
+    assert.throws(()=>validateResourceConfig(config,target,target.cloudflareAccountId),{code:'ERR_ASSERTION'},name);
+  }
+});
+
+test('resource checks reject placeholders and Step 16 reuse even when config and targets agree',async()=>{
+  const f=await fixture();
+  const fields=['d1DatabaseId','kvNamespaceId','hyperdriveSharedId','hyperdriveEnterpriseId','neonBranchId','neonHost'];
+  function matchingConfig(target){
+    const config=structuredClone(f.deps.config);
+    config.d1_databases[0].database_id=target.d1DatabaseId;
+    config.kv_namespaces[0].id=target.kvNamespaceId;
+    config.hyperdrive[0].id=target.hyperdriveSharedId;
+    config.hyperdrive[1].id=target.hyperdriveEnterpriseId;
+    return config;
+  }
+  for(const field of fields){
+    const old={...recordedTargets,[field]:parentTargets[field]};
+    assert.throws(()=>validateResourceConfig(matchingConfig(old),old,old.cloudflareAccountId),/Step 16 resource forbidden/,field);
+    const pending={...recordedTargets,[field]:`PENDING_STEP_17_${field}`};
+    assert.throws(()=>validateResourceConfig(matchingConfig(pending),pending,pending.cloudflareAccountId),{code:'ERR_ASSERTION'},field);
+  }
+  for(const field of fields.slice(0,4)){
+    const zero={...recordedTargets,[field]:field==='d1DatabaseId'?'00000000-0000-0000-0000-000000000000':'0'.repeat(32)};
+    assert.throws(()=>validateResourceConfig(matchingConfig(zero),zero,zero.cloudflareAccountId),/Placeholder resource IDs are forbidden/,field);
+  }
+  assert.doesNotThrow(()=>validateResourceConfig(f.deps.config,recordedTargets,recordedTargets.cloudflareAccountId),
+    'Sharing the account/project and retaining the documented clone parent must remain allowed.');
+});
 
 test('pre-deploy passes without any seeded D1 users/companies and checks both databases',async()=>{
   const f=await fixture({noCompanies:true});

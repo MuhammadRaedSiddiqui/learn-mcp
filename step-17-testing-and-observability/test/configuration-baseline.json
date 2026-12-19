@@ -37,24 +37,20 @@
     {
       "binding": "AUTH_DB",
       "database_name": "learn-mcp-step-17-auth",
-      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
-      "binding": "TENANT_KV",
-      "id": "00000000000000000000000000000000"
+      "binding": "TENANT_KV"
     }
   ],
   "hyperdrive": [
     {
-      "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000"
+      "binding": "HYPERDRIVE"
     },
     {
-      "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "00000000000000000000000000000000"
+      "binding": "HYPERDRIVE_ENTERPRISE"
     }
   ],
   "durable_objects": {

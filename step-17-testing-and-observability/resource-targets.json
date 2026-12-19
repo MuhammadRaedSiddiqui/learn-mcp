@@ -1,15 +1,15 @@
 {
   "cloudflareAccountId": "be733d0f846d36991583f667e05faa05",
-  "d1DatabaseId": "PENDING_STEP_17_d1DatabaseId",
-  "kvNamespaceId": "PENDING_STEP_17_kvNamespaceId",
-  "hyperdriveSharedId": "PENDING_STEP_17_hyperdriveSharedId",
-  "hyperdriveEnterpriseId": "PENDING_STEP_17_hyperdriveEnterpriseId",
+  "d1DatabaseId": "152983f2-e113-4861-a185-77fff1553a0c",
+  "kvNamespaceId": "b11f77e1847147d6ad1166395b695a0e",
+  "hyperdriveSharedId": "17c75bb0468b4fda96731d76b1fa2afb",
+  "hyperdriveEnterpriseId": "d4384a3f8b33460d8b0a7e1f9c85f052",
   "workerName": "learn-mcp-step-17",
   "workerOrigin": "https://learn-mcp-step-17.gfxposting.workers.dev",
   "neonProjectName": "learn-mcp-2",
   "neonProjectId": "shy-tree-03096015",
-  "neonHost": "PENDING_STEP_17_neonHost",
+  "neonHost": "ep-calm-glade-bitth5pn.c-5.ap-southeast-1.aws.neon.tech",
   "neonBranchName": "step-17",
-  "neonBranchId": "PENDING_STEP_17_neonBranchId",
+  "neonBranchId": "br-withered-cell-biawou6f",
   "neonParentBranchId": "br-holy-bread-birf63nm"
 }

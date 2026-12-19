@@ -135,7 +135,7 @@ export function registerSalesTools(server: McpServer) {
   }
 
   server.registerTool("describe_schema", {
-    description: "Discover available sales tables, columns and joins. Returns column names and primary and foreign keys for the five sales tables, with no sample rows.",
+    description: "Use when the user asks what sales data is available, what you know about it, or how it is organised. Lists the five sales tables, column names, primary and foreign keys, and joins, with no sample rows. Does not return sales figures, rankings or order rows; use answer_business_question for numbers, get_sales_summary for charts and list_orders for individual orders.",
     inputSchema: z.strictObject({}),
     outputSchema: schemaOutput,
     annotations,

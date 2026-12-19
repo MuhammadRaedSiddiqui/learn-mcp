@@ -1,3 +1,5 @@
+Live MCP URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
+
 Live /mcp URL: not deployed. Planned URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
 
 # Step 17 notes
@@ -76,9 +78,10 @@ passing assertions and have not been hidden or changed in this copy checkpoint.
 Typecheck has not been run at this checkpoint; generated Worker declarations were
 excluded from the copy. The retained typecheck script can regenerate them later.
 
-No manual or model eval results have been recorded. Claude testing is not possible
-for this learner; no Anthropic credits/key are available. The future eval script
-will be written but its Claude API portions will not be run.
+At this copy checkpoint, no manual or model eval results had been recorded.
+The learner subsequently tested the Claude custom connector on 2026-12-19; see
+the Claude results and Client comparison below. The Claude API portions of the
+eval script were not run.
 
 ## Tooling migration checkpoint (2026-12-14)
 
@@ -376,8 +379,9 @@ No Claude API request, model eval result or live-run result file was produced.
 
 ChatGPT and Inspector tables contain 30 expectations and empty First pass/Final
 columns. The offline writer never overwrites an existing table. Inspector checks
-manual tool calls; it does not measure a model's choices. Claude testing is
-not possible for this learner, see NOTES.md: no Anthropic credits/key are available.
+manual tool calls; it does not measure a model's choices. The learner subsequently
+tested Claude through its custom connector; see the Claude results below. No
+Claude API evaluation was run.
 Before manual write cases, use an isolated staging company with the documented
 customer/product IDs available, a draft for draft cases and a real run ID for
 status checks. IDs in the prompts are fixtures, not evidence that staging has
@@ -669,6 +673,106 @@ widget tests. The final architecture check passed as well. No GitHub Actions run
 has occurred here. No secret file was opened, cloud/account command, remote
 database operation, deployment or Claude API call was run, and no Git staging,
 commit or push was performed. Stage 8 has not begun.
+
+## describe_schema wording after the ChatGPT run
+
+Status: **applied and re-tested in ChatGPT (prompts 13, 9, 12, 30)**.
+
+Prompt 13 failed in the learner's ChatGPT run. Only describe_schema's description
+was changed to make broad questions about available sales data easier to route.
+The five-table scope, column/key details and no-sample-rows note are retained.
+Tool names, schemas, widgets, other descriptions and eval prompts are unchanged.
+### ChatGPT results reported by the learner
+
+First pass: 28 PASS, 2 FAIL (prompts 13 and 26). Final: 29 PASS, 1 FAIL
+(prompt 26). The final column matches the first pass except prompt 13 is PASS.
+
+After the description change was redeployed, a new ChatGPT chat called
+describe_schema and returned the five tables, keys and relationships. An earlier
+ChatGPT retest reported an internal error for describe_schema; the learner could
+not reproduce it: Inspector returned the full schema, and a second ChatGPT run
+succeeded. The cause is not established. A cold Neon start or a one-off client
+error are possible but unproven. The Cloudflare log search for describe_schema
+returned no events at the time; that cause is also not established.
+
+Regression check: prompts 9, 12 and 30 were re-run in new chats after the
+description change and still called answer_business_question with question types
+sales_summary, best_customers and monthly_revenue, respectively. No chart or
+report tool was called. These re-runs do not replace the first-pass results.
+
+Prompt 26 final: FAIL, routing difference between two overlapping tools, not
+proven to be a Tasks limitation: Claude chose generate_sales_report in a session
+that also lacked Tasks for the 18-month report. No description change was made
+for it.
+
+| Before | After |
+| --- | --- |
+| Discover available sales tables, columns and joins. Returns column names and primary and foreign keys for the five sales tables, with no sample rows. | Use when the user asks what sales data is available, what you know about it, or how it is organised. Lists the five sales tables, column names, primary and foreign keys, and joins, with no sample rows. Does not return sales figures, rankings or order rows; use answer_business_question for numbers, get_sales_summary for charts and list_orders for individual orders. |
+
+The public tools/list snapshot was deliberately refreshed from the local test
+harness. Offline eval validation passed (30 cases, 31 schemas, four widgets),
+typecheck passed, npm test passed (35 Node checks and all 27 Worker suites), and
+the architecture check passed. A snapshot comparison confirmed that only
+describe_schema.description changed; hashes confirmed the eval prompts and manual
+results were unchanged. No live API eval or deployment was run for this change.
+
+### Claude results reported by the learner
+
+Client: Claude, custom connector to learn-mcp-step-17, on 2026-12-19, after the
+describe_schema description change was redeployed. All 30 prompts ran in one
+chat. Extra helper calls tool_search and search_mcp_registry are outside the eval.
+A tool being seen means its name was reported. First pass: 29 PASS, 1 FAIL
+(prompt 9); final: 30 PASS, 0 FAIL.
+
+Prompts 1–4 called list_orders; 5 called get_order. Prompts 6–8 called
+get_sales_summary: summaries/charts worked, but widget rendering was not
+separately confirmed. Prompt 9 initially called no tool and answered from earlier
+results in the same chat (FAIL). A new-chat rerun called answer_business_question
+with sales_summary and dates 2026-03-01 to 2026-03-31 (final PASS). Prompts 10–12
+called answer_business_question with monthly_order_count, average_order_value
+and best_customers. Prompt 13 called describe_schema and returned five tables.
+Prompt 14 called list_recent_events. Prompts 15–16 called search_sales_policy
+and correctly abstained with no policies loaded. Prompts 17–18 called
+find_products and returned no matches with no embeddings loaded.
+
+Prompt 19 called open_order_form and opened a form with 5 customers and
+5 products. Prompts 20–21 called create_order (routing PASS), but the server
+refused confirmation and saved nothing. All three direct create_order attempts
+were refused. Prompt 22 called add_to_draft; quantity became 4 because an earlier
+ChatGPT draft already held 2, as documented for this tool. Prompt 23 called
+view_draft. Prompt 24 called submit_draft and placed order 970010 after connector
+dialog confirmation. Prompt 25 called clear_draft after dialog confirmation.
+
+Prompt 26 called generate_sales_report and reached waiting for admin approval.
+Prompt 27 called start_sales_report. Prompt 28 called generate_sales_report
+(routing PASS), but the 18-month report was refused because it requires Tasks
+support. The learner then requested a standard 12-month report and Claude called
+start_sales_report. Prompt 29 called get_report_status: report not found and
+nothing started. Prompt 30 called answer_business_question with monthly_revenue.
+
+Test-account side effects: order 970010 placed, one report run approved, one draft
+cleared, two 2026 report runs and one 2025 run created. Revenue figures changed
+accordingly (December 410.00).
+
+## Client comparison
+
+Routing on the same descriptions: ChatGPT 29/30 final; Claude 30/30 final.
+
+Prompt 26: ChatGPT called start_sales_report; Claude called generate_sales_report.
+Without MCP Tasks support in the session, both tools give the same 12-month run,
+so the overlap is real but harmless. No description change was made for it.
+This is a routing difference between two overlapping tools, not proven to be a
+Tasks limitation: Claude chose generate_sales_report in a session that also
+lacked Tasks for the 18-month report. The ChatGPT result remains FAIL.
+
+create_order never completed in either client (confirmation refused); it
+completes in MCP Inspector with the confirmation token and text. submit_draft
+and clear_draft completed in Claude through the connector's confirmation dialog.
+The create_order cause was not investigated; this behaviour was inherited from
+step 16 and was not changed here.
+
+Claude ran all 30 prompts in one chat, so the results are less independent than
+the ChatGPT run, which used a new chat per prompt.
 
 ## Capacity and manual work
 

@@ -3,13 +3,23 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { deploymentInventory, workerConfig } from '../scripts/config.mjs';
+import { validateResourceConfig } from '../scripts/deployment-policy.mjs';
+import { targets, ACCOUNT_ID } from '../scripts/targets.mjs';
 
 const old = JSON.parse(readFileSync(new URL('./configuration-baseline.json', import.meta.url), 'utf8'));
 test('typed configuration carries every prior deployment setting and binding', () => {
   const actual = deploymentInventory();
+  const current = targets();
+  // The baseline fixes binding names/settings; only provisioned IDs are dynamic.
+  const ids = { TENANT_KV: current.kvNamespaceId, HYPERDRIVE: current.hyperdriveSharedId,
+    HYPERDRIVE_ENTERPRISE: current.hyperdriveEnterpriseId };
   for (const key of ['name','main','account_id','compatibility_date','compatibility_flags','vars','secrets','d1_databases','kv_namespaces','hyperdrive','queues','workflows','triggers','ai','ratelimits']) {
     const expected = structuredClone(old[key]);
-    if (key === 'd1_databases') expected.forEach(binding => delete binding.migrations_dir);
+    if (key === 'd1_databases') expected.forEach(binding => {
+      delete binding.migrations_dir;
+      binding.database_id = current.d1DatabaseId;
+    });
+    if (key === 'kv_namespaces' || key === 'hyperdrive') expected.forEach(binding => { binding.id = ids[binding.binding]; });
     assert.deepEqual(JSON.parse(JSON.stringify(actual[key])), expected, `Carry-over: ${key}`);
   }
   assert.deepEqual(actual.durable_objects.bindings.map(({ script_name, ...b }) => b), old.durable_objects.bindings);
@@ -19,8 +29,7 @@ test('typed configuration carries every prior deployment setting and binding', (
   assert.equal(actual.observability.redactQueryString, true);
   assert.deepEqual(actual.observability.logs,{enabled:true,headSamplingRate:1,persist:true,invocationLogs:false});
   assert.deepEqual(actual.observability.traces,{enabled:true,headSamplingRate:1,persist:true});
-  for (const b of [...actual.hyperdrive,...actual.kv_namespaces]) assert.match(b.id, /^0{32}$/);
-  assert.equal(actual.d1_databases[0].database_id, '00000000-0000-0000-0000-000000000000');
+  validateResourceConfig(actual, current, ACCOUNT_ID);
   assert.ok(!JSON.stringify(workerConfig).includes('step-16'));
 });
 

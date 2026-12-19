@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 export const MEMBERSHIP_SQL = `WITH RECURSIVE reachable(oid) AS (
   SELECT oid FROM pg_roles WHERE rolname=current_user
@@ -32,6 +33,17 @@ export function validateResourceConfig(config, target, accountId) {
   for (const id of [target.kvNamespaceId,target.hyperdriveSharedId,target.hyperdriveEnterpriseId]) assert.match(id,/^[a-f0-9]{32}$/);
   assert.match(target.neonBranchId,/^br-[a-z0-9-]+$/);
   assert.match(target.neonHost,/^[a-z0-9.-]+\.neon\.tech$/);
+  // Public parent metadata only. Matching config/targets must not permit reuse
+  // of a prior step's resources. Shared account/project IDs are intentional.
+  const parent = JSON.parse(readFileSync(new URL('../../step-16-security-hardening/resource-targets.json', import.meta.url), 'utf8'));
+  const fields = ['d1DatabaseId','kvNamespaceId','hyperdriveSharedId','hyperdriveEnterpriseId','neonBranchId','neonHost'];
+  const priorResources = new Set(fields.map(field => parent[field]));
+  for (const field of fields) {
+    assert.doesNotMatch(target[field], /pending|placeholder/i, `Placeholder target forbidden: ${field}`);
+    assert.ok(!priorResources.has(target[field]), `Step 16 resource forbidden: ${field}`);
+  }
+  assert.equal(target.neonParentBranchId,parent.neonBranchId,'Only the documented clone parent may reference the Step 16 branch.');
+  assert.doesNotMatch(target.neonHost, /-pooler(?=\.)/i, 'Neon target must be a direct host.');
 }
 
 export function validateReceiptStage(evidence, now = Date.now()) {
