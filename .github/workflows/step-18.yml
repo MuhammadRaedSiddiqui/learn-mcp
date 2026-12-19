@@ -1,0 +1,99 @@
+name: Step 18 checks and release
+on:
+  push:
+    paths:
+      - 'step-18-deploy-and-test/**'
+      - '.github/workflows/step-18.yml'
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+    shell: bash
+concurrency:
+  group: step-18-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.23.0'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: bash scripts/check-architecture.sh
+  staging:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.23.0'
+      - run: npm ci
+      - run: node scripts/validate-mode.mjs staging
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
+      - run: npm run build:widgets && npx cf build --mode staging
+      - run: npx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - run: npm run smoke
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+      - run: npm run test:staging
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+          MCP_TOKEN_B: ${{ secrets.MCP_TOKEN_B }}
+          ORDER_A: ${{ vars.ORDER_A }}
+          ORDER_B: ${{ vars.ORDER_B }}
+      - name: Optional staging evaluation
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          MCP_URL: ${{ vars.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+        run: |
+          if [[ -z "$ANTHROPIC_API_KEY" ]]; then
+            echo "skipped: no key, manual eval record required"
+          else
+            npm run evals -- --connector
+          fi
+  production:
+    needs: staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.23.0'
+      - run: npm ci
+      - run: node scripts/validate-mode.mjs production
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
+      - run: npm run build:widgets && npx cf build --mode production
+      - run: npx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - run: npm run smoke
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}

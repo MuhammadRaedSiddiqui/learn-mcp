@@ -1,0 +1,14 @@
+[
+  {"id":"S1","company":"shared","question":"How big a discount can I give a buyer without getting my manager involved?","expected":{"document":"discounts","line":1}},
+  {"id":"S2","company":"shared","question":"Who needs to sign off if a customer wants a bigger discount?","expected":{"document":"discounts","line":2}},
+  {"id":"S3","company":"shared","question":"My customer changed their mind about unused goods. How long have they got to send them back?","expected":{"document":"returns","line":1}},
+  {"id":"S4","company":"shared","question":"A delivery arrived damaged. What do we need from the customer and how soon?","expected":{"document":"returns","line":2}},
+  {"id":"S5","company":"shared","question":"Our buyer has an approved business account. When does their bill need to be paid?","expected":{"document":"credit","line":1}},
+  {"id":"S6","company":"shared","question":"Can you explain why Jupiter has so many moons?","expected":"abstain"},
+  {"id":"E1","company":"enterprise","question":"Can I give a small discount myself, or must a manager approve every deal?","expected":{"document":"discounts","line":1}},
+  {"id":"E2","company":"enterprise","question":"If a buyer asks for a discount beyond my limit, whose permission do I need?","expected":{"document":"discounts","line":2}},
+  {"id":"E3","company":"enterprise","question":"A customer wants to return unused goods. What is the time limit after delivery?","expected":{"document":"returns","line":1}},
+  {"id":"E4","company":"enterprise","question":"Some goods were damaged in delivery. How quickly should the buyer report it, and what evidence is needed?","expected":{"document":"returns","line":2}},
+  {"id":"E5","company":"enterprise","question":"When is payment due for a business customer we've already approved for credit?","expected":{"document":"credit","line":1}},
+  {"id":"E6","company":"enterprise","question":"How do I replace a laptop battery without losing my files?","expected":"abstain"}
+]

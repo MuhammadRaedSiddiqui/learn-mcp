@@ -1,0 +1,15 @@
+{
+  "cloudflareAccountId": "be733d0f846d36991583f667e05faa05",
+  "d1DatabaseId": "11111111-1111-1111-1111-111111111111",
+  "kvNamespaceId": "22222222222222222222222222222222",
+  "hyperdriveSharedId": "33333333333333333333333333333333",
+  "hyperdriveEnterpriseId": "44444444444444444444444444444444",
+  "workerName": "learn-mcp-step-18",
+  "workerOrigin": "https://learn-mcp-step-18.gfxposting.workers.dev",
+  "neonProjectName": "learn-mcp-2",
+  "neonProjectId": "shy-tree-03096015",
+  "neonHost": "ep-example.neon.tech",
+  "neonBranchName": "step-18",
+  "neonBranchId": "br-example",
+  "neonParentBranchId": "br-withered-cell-biawou6f"
+}

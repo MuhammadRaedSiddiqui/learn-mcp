@@ -1,0 +1,15 @@
+{
+  "cloudflareAccountId": "be733d0f846d36991583f667e05faa05",
+  "d1DatabaseId": "PENDING-production_d1DatabaseId",
+  "kvNamespaceId": "PENDING-production_kvNamespaceId",
+  "hyperdriveSharedId": "PENDING-production_hyperdriveSharedId",
+  "hyperdriveEnterpriseId": "PENDING-production_hyperdriveEnterpriseId",
+  "workerName": "learn-mcp-step-18-production",
+  "workerOrigin": "https://learn-mcp-step-18-production.gfxposting.workers.dev",
+  "neonProjectName": "learn-mcp-2",
+  "neonProjectId": "shy-tree-03096015",
+  "neonHost": "PENDING-production_neonHost",
+  "neonBranchName": "step-18-production",
+  "neonBranchId": "PENDING-production_neonBranchId",
+  "neonParentBranchId": "br-withered-cell-biawou6f"
+}
