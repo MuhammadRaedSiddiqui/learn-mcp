@@ -1,0 +1,21 @@
+{
+  "cloudflareAccountId": "f52d1711723566b5ceb0b8d053a697e8",
+  "d1DatabaseId": "453b7769-b5f5-4512-a43e-2921b42cd9d2",
+  "kvNamespaceId": "dc1fefc5524f40778cda3c7ff0caa321",
+  "orderImportsDlqId": "7c65ad69c11441c0b2c54e03418b18e0",
+  "eventsDlqId": "1f4929875e514dfbab331c9a465c37ef",
+  "orderImportsQueueId": "a4e51f24751146669740e48989ea26ce",
+  "eventsQueueId": "48e2db06c5ac47d7a3d644be3bf7aceb",
+  "neonComputeId": "ep-proud-surf-bivevlyo",
+  "hyperdriveSharedId": "3039731f785b4133969f26fb42b38c08",
+  "hyperdriveEnterpriseId": "29b5b3103c2d410cab93bd83a60d42d9",
+  "rateLimitNamespace": "19191200",
+  "workerName": "learn-mcp-step-19",
+  "workerOrigin": "https://learn-mcp-step-19.himoshi052.workers.dev",
+  "neonProjectName": "learn-mcp-2",
+  "neonProjectId": "shy-tree-03096015",
+  "neonHost": "ep-proud-surf-bivevlyo.c-5.ap-southeast-1.aws.neon.tech",
+  "neonBranchName": "step-19",
+  "neonBranchId": "br-cool-rain-bi9jlkbl",
+  "neonParentBranchId": "br-misty-band-bik67ati"
+}

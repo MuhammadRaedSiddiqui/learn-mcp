@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "@cloudflare/vitest-plugin/types"
+    ],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "src/**/*.ts",
+    ".cloudflare/types",
+    "test/**/*.ts",
+    "vitest.config.ts",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    "build/**/*.ts",
+    "auth.schema.ts",
+    "widgets/**/*.tsx",
+    "widgets/**/*.ts"
+  ]
+}

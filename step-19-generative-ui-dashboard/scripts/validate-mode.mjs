@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { targets, ACCOUNT_ID } from './targets.mjs';
+import { validateResourceConfig } from './deployment-policy.mjs';
+
+const mode = process.argv[2];
+assert.ok(['dev'].includes(mode), 'Specify a release mode');
+process.env.STEP19_MODE = mode;
+const { deploymentInventory } = await import('./config.mjs');
+const actual = deploymentInventory();
+const target = targets();
+const origin = actual.vars.BETTER_AUTH_URL;
+
+assert.ok(!Object.values(target).some(v => v.startsWith('PENDING')), 'Fill all public resource placeholders for ' + mode);
+validateResourceConfig(actual, target, ACCOUNT_ID);
+
+if (process.env.GITHUB_ACTIONS || process.env.MCP_URL) assert.equal(process.env.MCP_URL, origin + '/mcp', 'Wrong smoke endpoint');
+console.log('Validated', actual.name, origin + '/mcp');
