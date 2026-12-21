@@ -1,0 +1,21 @@
+{
+  "cloudflareAccountId": "f52d1711723566b5ceb0b8d053a697e8",
+  "d1DatabaseId": "a6eb02b8-77e8-4cee-8d13-1c883bb360ba",
+  "kvNamespaceId": "0432e3fd2efb4f58ac1b0ae58cf1081e",
+  "orderImportsDlqId": "8ca5f501a0664dbf91c30ad043e06ee5",
+  "eventsDlqId": "c886824cedc046f4b3ab952ff874df2e",
+  "orderImportsQueueId": "5b037e59400b4d6f8dab4fe72705cc64",
+  "eventsQueueId": "a308f2e0b8014ad48ef34d3ad78792a8",
+  "neonComputeId": "ep-floral-field-bieymmw7",
+  "hyperdriveSharedId": "42fd1d162b444df195519cdd8f43be75",
+  "hyperdriveEnterpriseId": "7c4ed4cb13f64b538da93ac5f0e1af0e",
+  "rateLimitNamespace": "20201200",
+  "workerName": "learn-mcp-step-20",
+  "workerOrigin": "https://learn-mcp-step-20.himoshi052.workers.dev",
+  "neonProjectName": "learn-mcp-2",
+  "neonProjectId": "shy-tree-03096015",
+  "neonHost": "ep-floral-field-bieymmw7.c-5.ap-southeast-1.aws.neon.tech",
+  "neonBranchName": "step-20",
+  "neonBranchId": "br-twilight-rain-bihh0im5",
+  "neonParentBranchId": "br-cool-rain-bi9jlkbl"
+}

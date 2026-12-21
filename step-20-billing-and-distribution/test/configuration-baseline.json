@@ -1,0 +1,144 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-20",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": [
+    "global_fetch_strictly_public",
+    "fetch_redirect_error"
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.html",
+        "**/*.md"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "REQUEST_STATE_HMAC_KEY",
+      "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRO_PRICE_ID", "STRIPE_TEAM_PRICE_ID"
+    ]
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-20.himoshi052.workers.dev",
+    "CHATGPT_LISTED": "false",
+    "EMBEDDER": "workers-ai"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-20-auth",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_KV"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COMPANY_USAGE", "class_name": "CompanyUsage"
+      },
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      },
+      {
+        "name": "COMPANY_EVENTS",
+        "class_name": "CompanyEvents"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "CompanyEvents"
+      ]
+    }
+  ],
+  "queues": {
+    "consumers": [
+      {
+        "max_concurrency": 2,
+        "dead_letter_queue": "learn-mcp-step-20-order-imports-dlq",
+        "max_batch_timeout": 5,
+        "max_batch_size": 5,
+        "max_retries": 3,
+        "queue": "learn-mcp-step-20-order-imports"
+      },
+      {
+        "max_retries": 10,
+        "queue": "learn-mcp-step-20-order-imports-dlq",
+        "max_concurrency": 1,
+        "max_batch_size": 5
+      },
+      {
+        "queue": "learn-mcp-step-20-events",
+        "max_batch_size": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-20-events-dlq"
+      }
+    ],
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-20-order-imports"
+      },
+      {
+        "binding": "EVENTS",
+        "queue": "learn-mcp-step-20-events"
+      }
+    ]
+  },
+  "account_id": "f52d1711723566b5ceb0b8d053a697e8",
+  "workflows": [
+    {
+      "class_name": "GenerateSalesReport",
+      "binding": "SALES_REPORT",
+      "name": "learn-mcp-step-20-generate-sales-report"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "ratelimits": [
+    {
+      "name": "MCP_RATE_LIMIT",
+      "namespace_id": "20201200",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ]
+}

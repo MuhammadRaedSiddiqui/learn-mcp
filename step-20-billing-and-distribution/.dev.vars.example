@@ -1,0 +1,6 @@
+BETTER_AUTH_SECRET=replace-with-fresh-random-value
+STRIPE_SECRET_KEY=replace-with-test-only-key
+STRIPE_WEBHOOK_SECRET=replace-with-test-webhook-signing-secret
+STRIPE_PRO_PRICE_ID=replace-with-test-pro-price-id
+STRIPE_TEAM_PRICE_ID=replace-with-test-team-price-id
+REQUEST_STATE_HMAC_KEY=replace-with-independent-random-value
