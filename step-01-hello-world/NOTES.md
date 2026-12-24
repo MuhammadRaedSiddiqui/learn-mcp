@@ -28,8 +28,7 @@ npx wrangler deploy
 
 - MCP Inspector, local and live: `inspector.png`.inspector.png shows the live server
 - ChatGPT: `chatgpt.png`.
-
-Claude testing was not possible because I have no Claude plan.
+- Claude: `claude.png`.
 
 ## Practice answers
 
