@@ -1,4 +1,4 @@
-Live MCP URL: <paste your deployed /mcp URL here>
+Live MCP URL: https://learn-mcp-step-05.bhairaed636.workers.dev/mcp
 
 # Step 05 — Sales data in Neon
 
@@ -68,4 +68,10 @@ Run `npm run typecheck` from this folder. For `npm test`, set `DATABASE_URL` to 
 
 After deploying, sign in with the MCP Inspector and seed the resulting company. Run `describe_schema` with no arguments, `answer_business_question` with `monthly_revenue`, and `compare_designs` with `revenue_by_city`. The comparison should report one customer with conflicting cities and three bundled lines.
 
-## Reflection (I will write this)
+## Reflection
+
+- What I learned: Keeping each fact in one place stops mix-ups like one customer having two cities, but unit_price stays on the order line so old sales don't change.
+
+- What was hard and how I got past it: Bundle rows packed several products into one cell, so I split the pipe-separated columns by position and turned 400 rows into 403 order lines.
+
+- What I will learn on my own next: How to use Hyperdrive with Neon, add writes safely, and use row-level security to keep each company's data apart.
