@@ -1,0 +1,36 @@
+:root{color-scheme:light;--bg:#fff;--fg:#172e32;--dim:#506769;--line:#dce6e4;--soft:#f2f7f6;--accent:#09665a;--warn:#92420d;--amber:#fff0d6}
+:root.dark{color-scheme:dark;--bg:#122124;--fg:#f1f8f6;--dim:#b3c5c6;--line:#34494c;--soft:#203437;--accent:#80e1c1;--warn:#ffd38b;--amber:#533616}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(12px,4vw,24px);background:var(--color-background-primary,var(--bg));color:var(--color-text-primary,var(--fg));font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header,.line,.offer{display:flex;align-items:center;gap:10px}
+header{color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.14em}
+header span{font-size:21px}
+header small{letter-spacing:0;font-weight:500;border-left:1px solid var(--line);padding-left:10px}
+.line,.offer{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(20px,5vw,26px);line-height:1.2;letter-spacing:-.035em;margin:14px 0}
+p,small,dt,th{color:var(--dim)}
+small{display:block;font-size:12px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th,td{text-align:right;padding:12px 6px;white-space:nowrap}
+th{font-size:12px;background:var(--soft)}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:100px}
+td,.offer{border-bottom:1px solid var(--line)}
+.badge{display:inline-block;font-size:12px;font-weight:650;border-radius:30px;padding:4px 9px;background:var(--soft);color:var(--accent);text-transform:capitalize}
+.warn{background:var(--amber);color:var(--warn)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+dl div,aside,fieldset{background:var(--soft);padding:14px;border:0;border-radius:12px;min-width:0}
+dd{margin:4px 0 0;font-size:24px;font-weight:650;letter-spacing:-.04em}
+dl div:nth-child(2){background:var(--amber);color:var(--warn)}
+dl div:nth-child(2) dt{color:inherit}
+.offer{padding:12px 0}
+.total{padding:16px 0;font-size:16px}
+input,button{padding:9px 12px;border-radius:9px;border:1px solid var(--line);font:inherit;color:inherit;background:var(--bg);max-width:100%}
+input[type=number]{width:95px}
+button{cursor:pointer;font-weight:600}
+button:hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button.primary{width:100%;margin-top:10px;background:var(--accent);color:var(--bg);border:0}
+button:disabled{opacity:.55;cursor:default}
+[role=alert]{color:var(--warn)}
+aside p{white-space:pre-wrap;margin:4px 0}
+fieldset button{margin-top:8px}

@@ -1,0 +1,52 @@
+{
+  "name": "learn-mcp-step-21",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "dev:staging": "wrangler dev --env staging --local --port 8788 --var BETTER_AUTH_URL:http://localhost:8788 --persist-to .wrangler/staging",
+    "build:widgets": "node scripts/build-widgets.mjs",
+    "build": "npm run build:widgets && cf build --mode dev",
+    "typecheck": "cf workers types --mode dev && tsc",
+    "pretest": "npm run build:widgets",
+    "test": "node --test \"test/**/*.test.mjs\" && node scripts/test-local.mjs",
+    "deploy": "wrangler deploy --env production",
+    "deploy:staging": "wrangler deploy --env staging",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:inspector": "npm run build:widgets && node scripts/test-local.mjs --inspector",
+    "ci": "npm run check:architecture && npm run typecheck && npm run build && npm test && npm run check:inspector",
+    "predeploy": "npm run check:architecture && npm run build:widgets",
+    "predeploy:staging": "npm run check:architecture && npm run build:widgets"
+  },
+  "dependencies": {
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.30",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/config": "1.1.1",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.3",
+    "@modelcontextprotocol/inspector": "2.20.0",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "auth": "1.7.30",
+    "cf": "1.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.1"
+  }
+}
