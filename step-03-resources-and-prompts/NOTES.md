@@ -52,7 +52,7 @@ API references checked: the repository's [resources-and-prompts reference](../.c
 
 - **MCP Inspector:** I could see the `note://{id}` template, list saved notes as resources, read a note as text, and run `summarize_notes` with and without a tag. A missing note ID gave a clean error. Screenshots: `inspector-resource.png` and `inspector-prompt.png`.
 - **ChatGPT (custom MCP server, no authentication):** The connection works and the tools run. ChatGPT listed my saved note (see `chatgpt.png`). I could only see tools; I found no way to attach a resource or pick a prompt.
-- **Claude:** I have no Claude plan, so I could not test claude.ai or Claude Desktop. I used the MCP Inspector and ChatGPT instead.
+- **Claude:** I tested the server in Claude using its free custom connector (see `claude.png`). The connection works and the tools run. TODO (you): write what you saw in Claude about resources and the `summarize_notes` prompt, for example "I could only see tools, with no way to attach a resource or pick a prompt."
 - **Conclusion:** Clients support resources and prompts unevenly, so every note feature is also reachable through a tool.
 
 ## Local verification
@@ -76,10 +76,10 @@ Vitest uses emulated KV with `remoteBindings: false`.
 
 ## Deployment and review
 
-The namespace is configured and local verification passed. Deployment remains a manual action from this folder:
+Deployed to my own Cloudflare account as `learn-mcp-step-03` with `npm run deploy`. The live URL is at the top of this file. After the blank-tag fix I deployed again and rechecked it in the MCP Inspector. I tested in the MCP Inspector, ChatGPT and Claude. I reviewed, committed and pushed in GitHub Desktop.
 
-```powershell
-npm run deploy
-```
+## Reflection
 
-Record the resulting live `/mcp` URL here and test it in Claude and ChatGPT. Review changes, commit, and push using GitHub Desktop. No deployment, commit, push, or pull request has been performed by the coding agent.
+1. What I learned: Tools are picked by the model, resources by the app or user, and prompts by the user, but not every client shows all three.
+2. What was hard and how I got past it: My list-change notification test hit a stream error through the test runner, so I called the Worker inside one test context instead.
+3. What I will learn on my own next: I will try turning my summarize_notes steps into a skill served over MCP, so the model can load it when a task needs it.
