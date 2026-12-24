@@ -1,4 +1,4 @@
-https://learn-mcp-step-06.bhairaed636.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-06.bhairaed636.workers.dev/mcp
 
 ## Production deployment
 
@@ -34,4 +34,8 @@ All five migrations applied on `step-06-dev`. Role provisioning and the schema a
 
 ## Reflection
 
-Deferred.
+- What I learned: Row-level security keeps each company’s orders apart even if my query forgets the filter, but Hyperdrive caching must stay off.
+
+- What was hard and how I got past it: My tool tests still passed with the org_id filter removed, so I relied on a separate query check to catch it.
+
+- What I will learn on my own next: I’ll try Neon’s own connection pooler and compare it with Hyperdrive on the same order queries.
