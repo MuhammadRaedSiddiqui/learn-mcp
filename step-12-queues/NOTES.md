@@ -1,4 +1,4 @@
-https://learn-mcp-step-12.bhairaed636.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-12.bhairaed636.workers.dev/mcp
 
 ChatGPT client test (2026-12-10): the user supplied a screenshot of the connected Step 12 server importing `sample-orders.csv` once and checking status until completion. It shows 20 total rows, 17 done, 3 failed, `finished: true`, `refused: false`, and `failuresOmitted: 0`. The failures are row 5 (negative quantity), row 11 (invalid date), and row 17 (missing customer). Subsequent status checks report no re-imports. Evidence: [chatgpt.png](chatgpt.png).
 
@@ -22,6 +22,10 @@ The import-status `reason` output remains required and accepts either a string o
 
 With the File Uploads extension, bulk_import_orders would return a short-lived pre-signed R2 upload target keyed under `org:<orgId>:`. The client would upload bytes directly over HTTPS, outside model context. A finalize tool would verify ownership, size/type and upload completion, then stream the CSV into bounded queue messages carrying the same verified tenant envelope. The consumer's membership checks, RLS, row idempotency and status contract would stay in place.
 
-What I learned: TODO — write in my own words.
-What was hard and how I got past it: TODO — write in my own words.
-What I will learn next on my own: TODO — write in my own words.
+## Reflection
+
+- What I learned: A queue lets my tool return an import ID right away, while each CSV row is saved in the background without duplicates on retry.
+
+- What was hard and how I got past it: The client showed a schema warning on the failure 'reason' field, so I fixed how it allows text or 'null' and redeployed.
+
+- What I will learn on my own next: How to use a transactional outbox so a crash during publishing doesn't leave rows stuck as pending.
