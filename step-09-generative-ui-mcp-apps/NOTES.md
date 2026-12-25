@@ -1,4 +1,4 @@
-https://learn-mcp-step-09.bhairaed636.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-09.bhairaed636.workers.dev/mcp
 
 ## Built
 
@@ -26,5 +26,10 @@ Final cleanup: npm run build and npm run typecheck passed. npm test passed all 9
 
 ## Practice answers
 
+1 A, 2 B, 3 C, 4 D, 5 A, 6 B, 7 D, 8 C, 9 B, 10 C, 11 D, 12 A, 13 D, 14 C, 15 A
+
 ## Reflection
 
+- What I learned: I can link an MCP tool to a React widget with a ui:// resource, and the same widget works in both Claude and ChatGPT.
+- What was hard and how I got past it: Fitting the orders table on narrow screens was tricky, so I kept Order and Date on one line and let the table scroll sideways.
+- What I will learn on my own next: I want to try Skills over MCP and see how my server can share skills along with its tools.
