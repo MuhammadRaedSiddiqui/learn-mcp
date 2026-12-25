@@ -1,6 +1,6 @@
 https://learn-mcp-step-15.gfxposting.workers.dev/mcp
 
-Deployment status: **deployed 2026-12-13**, current version `f2d19d13-8dfd-4560-8e10-668bb5620e34`. Command 18 passed the live OAuth metadata, sign-in page and unauthenticated MCP-boundary smoke checks. Authenticated Inspector, signed-event receipt and ChatGPT results still await the learner’s checks; no live-client result is fabricated.
+Deployment status: **deployed 2026-12-13**, current version `f2d19d13-8dfd-4560-8e10-668bb5620e34`. Command 18 passed the live OAuth metadata, sign-in page and unauthenticated MCP-boundary smoke checks. PASS (learner-confirmed): authenticated Inspector, signed-webhook receipt, tenant isolation, ChatGPT list_recent_events and the Claude retest. ChatGPT webhook subscription was not tested due to time.
 
 ## Subscription location and threshold state
 
@@ -12,11 +12,11 @@ Neon is authoritative for the **transactional** company/month threshold marker. 
 
 ## Client support checked 2026-12-12
 
-The [community client matrix](https://modelcontextprotocol.io/extensions/client-matrix) lists no Events support for Claude web, Desktop or Code; ChatGPT supports **webhook only**; MCP Inspector has no Events entry. The matrix cautions that many implementations track the draft. The learner tested claude.ai: the first run of list_recent_events showed the summary but no event details in text content. The fix is a serialized JSON text block alongside unchanged structuredContent; The JSON text fix was deployed on 2026-12-13; Claude retesting is pending. The agent does not access the learner’s Claude account.
+The [community client matrix](https://modelcontextprotocol.io/extensions/client-matrix) lists no Events support for Claude web, Desktop or Code; ChatGPT supports **webhook only**; MCP Inspector has no Events entry. The matrix cautions that many implementations track the draft. The learner tested claude.ai: the first run of list_recent_events showed the summary but no event details in text content. The fix is a serialized JSON text block alongside unchanged structuredContent, deployed on 2026-12-13. Claude retest PASS: all three events listed. The agent does not access the learner’s Claude account.
 
 The [Events extension](https://modelcontextprotocol.io/extensions/events/overview) is Beta and uses `io.modelcontextprotocol/events` with protocol revision `2026-07-28` or later. This implementation follows the [normative Beta specification](https://github.com/modelcontextprotocol/ext-events/blob/main/specification/beta/events/events.mdx) and schema, checked on the date above: discovery, poll cursors, push active/event/heartbeat/error/terminated frames, webhook verification, TTL, and Standard Webhooks signatures.
 
-[ChatGPT's integration](https://developers.openai.com/plugins/build/mcp-events) documents a draft webhook surface. Discovery includes its `capabilities.events` alias alongside the official extension declaration. Identified ChatGPT/OpenAI clients receive the documented draft callback error code; other clients receive the Beta code. Actual compatibility remains a **manual deployment check**, not a claim based on the matrix. Availability depends on the supported Work chat context and workspace controls. `list_recent_events` remains available in ordinary chats and clients without Events.
+[ChatGPT's integration](https://developers.openai.com/plugins/build/mcp-events) documents a draft webhook surface. Discovery includes its `capabilities.events` alias alongside the official extension declaration. Identified ChatGPT/OpenAI clients receive the documented draft callback error code; other clients receive the Beta code. ChatGPT list_recent_events PASS: the same event IDs as Inspector, with customerName treated as data. ChatGPT webhook subscription was not tested due to time. Availability depends on the supported Work chat context and workspace controls. `list_recent_events` remains available in ordinary chats and clients without Events.
 
 ## Event contract and example flow
 
@@ -56,7 +56,7 @@ The Worker enables `global_fetch_strictly_public` so its diagnostic HTTPS callba
 
 ## Local verification
 
-Subscriber callback diagnosis (2026-12-12, fix awaiting redeploy approval): `event_test_subscriber` builds its callback from the public `BETTER_AUTH_URL` config, not the incoming Inspector origin. The deployed value was independently confirmed as `https://learn-mcp-step-15.gfxposting.workers.dev`, with public A/AAAA answers. A new real-handler regression exposed `Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibility flag.` The Worker date `2026-12-12` predates that flag's `2026-12-22` default; without explicit opt-in, DNS validation's `redirect: 'error'` fetch rejects before sending. The previous catch-all message incorrectly suggested localhost for every failure. The local fix enables `fetch_redirect_error` in Worker/test config, retains every HTTPS/IP/DNS/signature/no-redirect check, and reports a safe callback failure category instead of the misleading localhost text. See [Cloudflare's redirect flag documentation](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch). The learner approved the redeploy; `npm run deploy` succeeded as version `b368f8ac-7be9-4865-8266-d18e27f81077`, and `node scripts/check-live.mjs` passed. Inspector steps 2–6 must now be retried to verify authenticated event delivery. Validation: typecheck PASS; all 12 Events tests PASS, including the signed same-object callback regression with native Workers redirect validation.
+Subscriber callback diagnosis (2026-12-12, fix deployed; signed-webhook receipt PASS): `event_test_subscriber` builds its callback from the public `BETTER_AUTH_URL` config, not the incoming Inspector origin. The deployed value was independently confirmed as `https://learn-mcp-step-15.gfxposting.workers.dev`, with public A/AAAA answers. A new real-handler regression exposed `Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibility flag.` The Worker date `2026-12-12` predates that flag's `2026-12-22` default; without explicit opt-in, DNS validation's `redirect: 'error'` fetch rejects before sending. The previous catch-all message incorrectly suggested localhost for every failure. The local fix enables `fetch_redirect_error` in Worker/test config, retains every HTTPS/IP/DNS/signature/no-redirect check, and reports a safe callback failure category instead of the misleading localhost text. See [Cloudflare's redirect flag documentation](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch). The learner approved the redeploy; `npm run deploy` succeeded as version `b368f8ac-7be9-4865-8266-d18e27f81077`, and `node scripts/check-live.mjs` passed. Inspector PASS: tools listed, order.created for orders 704 and 705 and sales.threshold_reached for 2026-12 at 12500/12500 emitted; the test subscriber received order.created once via signed webhook, and list_recent_events matched. Validation: typecheck PASS; all 12 Events tests PASS, including the signed same-object callback regression with native Workers redirect validation.
 
 Run from this folder: `npm install`, `npm run typecheck`, `npm test`, `npm run check:secrets`. Tests use disposable local PostgreSQL-compatible engines with actual pgvector, forced RLS and restricted connectors, plus Workers Vitest, local D1 and Durable Objects. They never load `.dev.vars` or remote credentials. Events fixture companies are separate from inherited sales-regression companies.
 
@@ -66,9 +66,9 @@ Final Stage B evidence (2026-12-12): `npm run typecheck` **PASS**; `npm test` **
 
 ## Stage C preparation
 
-Stage C command list approved on 2026-12-12. The learner explicitly approved parent `step-14` (`br-bitter-math-bif78v44`); live Neon metadata and both existing Step 14 Hyperdrive origins verified it. Login was corrected after an initial wrong-account `ERROR: project not found`; no resource was created under that account. Command 2 succeeded: new branch `step-15` is `br-blue-brook-bivbmf26`, direct host `ep-billowing-haze-bib035t0.c-5.ap-southeast-1.aws.neon.tech`. Private environment setup was confirmed; the learner completed command 16 privately; commands 17 and 18 succeeded. Current next step: learner Inspector and ChatGPT testing. Pause again at commands 13 (signup) and 16 (secret entry). Run sequentially and stop on errors, showing exact diagnostics with credentials/connection strings redacted. Never inspect secret files or change resources belonging to earlier steps.
+Stage C command list approved on 2026-12-12. The learner explicitly approved parent `step-14` (`br-bitter-math-bif78v44`); live Neon metadata and both existing Step 14 Hyperdrive origins verified it. Login was corrected after an initial wrong-account `ERROR: project not found`; no resource was created under that account. Command 2 succeeded: new branch `step-15` is `br-blue-brook-bivbmf26`, direct host `ep-billowing-haze-bib035t0.c-5.ap-southeast-1.aws.neon.tech`. Private environment setup was confirmed; the learner completed command 16 privately; commands 17 and 18 succeeded. Inspector, signed-event receipt, tenant isolation, ChatGPT fallback and Claude retest PASS (learner-confirmed); ChatGPT webhook subscription was not tested due to time. The pauses at commands 13 (signup) and 16 (secret entry) were completed. Never inspect secret files or change resources belonging to earlier steps.
 
-Update: the learner confirmed private environment setup. Commands 3–8 created Step 15 D1, KV and all four queues; command 9 applied `018_step_15_events.sql` to both new-branch databases. Command 10 stopped with `Invalid Hyperdrive config: mtls: (ca_certificate_id: cannot be blank when 'sslmode' is 'verify-full'.). [code: 2007]`; no retry and no later command has run.
+Update: the learner confirmed private environment setup. Commands 3–8 created Step 15 D1, KV and all four queues; command 9 applied `018_step_15_events.sql` to both new-branch databases. Command 10 stopped with `Invalid Hyperdrive config: mtls: (ca_certificate_id: cannot be blank when 'sslmode' is 'verify-full'.). [code: 2007]`; the approved retry with sslmode=require and later deployment subsequently succeeded.
 
 TLS diagnosis checked against current Cloudflare and Neon docs on 2026-12-12: the Step 15 provision script explicitly passed `--sslmode verify-full`, which asks Hyperdrive for a CA-certificate ID. Step 14's public setup commands use `--sslmode require`; both live Step 14 configs omit an explicit TLS-mode override, consistent with Hyperdrive's default `require`. The installed Wrangler 4.171.0 parses origin connection components from the URL but sets Hyperdrive TLS from the explicit CLI flag, not the URL query. The private env file was not opened or inspected. Its public template prescribes `sslmode=verify-full` for direct administrative migration connections; that is independent of Hyperdrive's origin TLS configuration.
 
@@ -109,24 +109,34 @@ Connect the deployed `/mcp` as a custom MCP server/plugin and sign into the same
 
 In a supported Work chat, ask: "Subscribe to order.created and sales.threshold_reached for this company. When a threshold is reached, show the monthly sales widget and ask before starting a report." ChatGPT must actually subscribe via webhook. From Inspector, create an order in another fresh month, with a reachable threshold set beforehand. Pass: one order notification and one threshold notification in the subscribed chat, matching fallback IDs. Repeated delivery must not start duplicate work.
 
-If the account/chat cannot subscribe, record that availability limit and the working fallback while retaining signed test-subscriber evidence. That subscriber proves server delivery, not a ChatGPT subscription. Save cropped `claude.png` from the learner’s retest, `chatgpt.png`, and Inspector/subscriber evidence. Claude was tested; the initial missing event details are addressed by the JSON text block, awaiting retest. The agent does not access the learner’s Claude account.
+ChatGPT fallback PASS: list_recent_events showed the same event IDs as Inspector, with customerName treated as data. ChatGPT webhook subscription was not tested due to time; the signed test subscriber confirms server webhook delivery. Claude retest PASS after the JSON text fix: all three events listed. The learner confirmed `claude.png` and `chatgpt.png` saved. The agent does not access the learner’s Claude account.
+
+## Test results
+
+Learner-confirmed results:
+
+- Inspector PASS: tools listed; order.created emitted for orders 704 and 705; sales.threshold_reached emitted once for 2026-12 with totalMinor/thresholdMinor 12500/12500. The test subscriber received order.created once via signed webhook, and list_recent_events matched.
+- Threshold test PASS: the first threshold setting of 10000 did not stick, so the default 100000 applied. After re-setting 12500, order 705 triggered the threshold event once for 2026-12.
+- Tenant isolation PASS: Stockroom Enterprise saw an empty list and no Stockroom Shared events.
+- ChatGPT PASS: list_recent_events showed the same event IDs as Inspector, treating customerName as data. ChatGPT webhook subscription was NOT TESTED due to time.
+- Claude retest PASS: after the JSON text fix, all three events listed. The learner confirmed claude.png and chatgpt.png saved.
 
 ## Submission checklist status
 
 | Item | Status / owner |
 | --- | --- |
-| Fork synced | Learner checks in GitHub Desktop |
-| Step code pushed | Local code in this folder; learner reviews/commits/pushes |
+| Fork synced | PASS: learner confirmed fork sync done |
+| Step code pushed | PASS: learner confirmed code pushed |
 | No secrets committed | Secret-pattern scan: 0 findings; nothing staged/committed by agent; learner checks final staged diff; no secret files read/copied |
-| Own-account deploy and working /mcp | PASS: deployed version recorded above; public smoke passed; authenticated client checks pending |
-| Tenant isolation | PASS: Events and complete advertised-tool isolation tests; full local run 17/17 suites |
-| Claude or support-status exception | Learner tested claude.ai fallback; initial text omitted event details; JSON text-block fix deployed, retest pending; native Events support status remains recorded above |
-| ChatGPT or availability exception | Learner's live check after deployment |
+| Own-account deploy and working /mcp | PASS: deployed version recorded above; public smoke, authenticated Inspector, signed-webhook receipt and client fallback checks passed |
+| Tenant isolation | PASS: local isolation tests (17/17 suites overall); live Stockroom Enterprise list was empty with no Shared events |
+| Claude or support-status exception | PASS: Claude retest after JSON text fix listed all three events; native Events support status remains recorded above |
+| ChatGPT or availability exception | PASS: list_recent_events matched Inspector event IDs; customerName treated as data. Webhook subscription NOT TESTED (time) |
 | Project defence | Learner placeholder below |
-| Screenshots claude.png/chatgpt.png | Learner saves cropped screenshots after retesting the JSON text fallback in Claude and ChatGPT |
+| Screenshots claude.png/chatgpt.png | PASS: learner confirmed both screenshots saved |
 | NOTES starts with live /mcp URL | PASS: deployed URL is the first line |
-| Reflection | Learner placeholders at end |
-| step-15-done tag and push | Learner only, GitHub Desktop |
+| Reflection | PASS: learner confirmed reflection done; original section preserved below |
+| step-15-done tag and push | PASS: learner confirmed tag done and code pushed |
 | Submission form | Learner only |
 
 ## Diff guide
@@ -142,18 +152,24 @@ If the account/chat cannot subscribe, record that availability limit and the wor
 - `wrangler.jsonc`, `resource-targets.json`, package/config files and setup scripts: isolated Step 15 resources and deployment guards.
 - Other source, auth migrations, widgets, policies and retrieval fixtures are inherited from Step 14; earlier folders and protected bootcamp instructions are unchanged.
 
-Stage C update: commands 10 and 11 succeeded with sslmode=require; command 12 applied all three auth migrations. Command 13 recorded three successful private signups and its bootstrap was intentionally stopped. Command 14 seeded both companies; command 15 passed migration checksums, correct Hyperdrive origins, non-bypass connector roles, forced RLS and cross-company reads in both databases. Current pause: command 16 private secret entry. Commands 3–9 were not rerun.
+Stage C update: commands 10 and 11 succeeded with sslmode=require; command 12 applied all three auth migrations. Command 13 recorded three successful private signups and its bootstrap was intentionally stopped. Command 14 seeded both companies; command 15 passed migration checksums, correct Hyperdrive origins, non-bypass connector roles, forced RLS and cross-company reads in both databases. Command 16 private secret entry was completed by the learner. Commands 3–9 were not rerun.
 
-Stage C deployment update: the learner confirmed command 16 secret upload privately. Command 17 deployed only learn-mcp-step-15, version 9f9c097d-222c-4cb5-b634-860d6b2bd5bc, including its cron, queues, Workflow and Durable Object classes; command 18 public smoke passed. Authenticated Inspector/tool/event and ChatGPT checks remain pending user evidence. No secret file was opened or printed, and commands 3–9 were not rerun.
+Stage C deployment update: the learner confirmed command 16 secret upload privately. Command 17 deployed only learn-mcp-step-15, version 9f9c097d-222c-4cb5-b634-860d6b2bd5bc, including its cron, queues, Workflow and Durable Object classes; command 18 public smoke passed. Authenticated Inspector/tool/event, tenant isolation, ChatGPT fallback and Claude retest PASS (learner-confirmed); ChatGPT webhook subscription was not tested due to time. No secret file was opened or printed, and commands 3–9 were not rerun.
 
-Threshold investigation (read-only, 2026-12-12): Stockroom Shared order 704 is dated 2026-12-12 and totals 10000 minor units. December was 0 before order 704 and 10000 through/after it; the saved event threshold currently reads 100000. No December threshold marker or threshold occurrence exists. The seed writes only September 1–3 orders and no event settings/markers. The settings table has no change-history timestamp, so the earlier Inspector configuration request cannot be reconstructed from it. A controlled next test is to configure 12500, verify that exact returned value, then create one 2500-minor-unit line in December: 10000 → 12500 should emit the month’s first threshold occurrence. No remote writes or redeploy were performed during diagnosis.
+Threshold investigation (read-only, 2026-12-12): Stockroom Shared order 704 is dated 2026-12-12 and totals 10000 minor units. December was 0 before order 704 and 10000 through/after it; the saved event threshold read 100000 at diagnosis. No December threshold marker or threshold occurrence existed at that point. The seed writes only September 1–3 orders and no event settings/markers. The settings table has no change-history timestamp, so the earlier Inspector configuration request cannot be reconstructed from it. The subsequent controlled test PASS: the learner re-set 12500 and order 705 moved December from 10000 to 12500, emitting the month’s first threshold occurrence. No remote writes or redeploy were performed during diagnosis.
 
-Text-result compatibility fix (implemented 2026-12-12, deployed 2026-12-13): Claude was tested by the learner; the first run returned “3 recent company events. Customer display text is untrusted.” without event details because the payload existed only in structuredContent. All three tools added in Step 15—list_recent_events, event_test_subscriber (start/status/stop), and configure_sales_threshold—now retain their summary and add a second text block containing the full existing structured result as serialized JSON. structuredContent, tenant checks and payload fields are unchanged; no personal data or signing secrets are added. Tests verify event-ID/full-result parity between text and structuredContent, empty foreign-company text results, threshold-result parity, and subscriber-result parity without signing keys. Validation: typecheck PASS; full npm test PASS (197 tests in 17 suites, 0 failed); secret-pattern scan 0 findings. The learner-approved npm run deploy succeeded as version f2d19d13-8dfd-4560-8e10-668bb5620e34; node scripts/check-live.mjs passed the public OAuth metadata, sign-in and unauthenticated MCP-boundary checks. Claude and ChatGPT retests remain pending; do not mark them passed beforehand.
+Text-result compatibility fix (implemented 2026-12-12, deployed 2026-12-13): Claude was tested by the learner; the first run returned “3 recent company events. Customer display text is untrusted.” without event details because the payload existed only in structuredContent. All three tools added in Step 15—list_recent_events, event_test_subscriber (start/status/stop), and configure_sales_threshold—now retain their summary and add a second text block containing the full existing structured result as serialized JSON. structuredContent, tenant checks and payload fields are unchanged; no personal data or signing secrets are added. Tests verify event-ID/full-result parity between text and structuredContent, empty foreign-company text results, threshold-result parity, and subscriber-result parity without signing keys. Validation: typecheck PASS; full npm test PASS (197 tests in 17 suites, 0 failed); secret-pattern scan 0 findings. The learner-approved npm run deploy succeeded as version f2d19d13-8dfd-4560-8e10-668bb5620e34; node scripts/check-live.mjs passed the public OAuth metadata, sign-in and unauthenticated MCP-boundary checks. Claude retest PASS: all three events listed. ChatGPT list_recent_events PASS: the same IDs as Inspector, with customerName treated as data. ChatGPT webhook subscription was not tested due to time.
 
-Project defence link: [YOUR LINK]
+## Project defence link
 
-Practice answers: [YOUR ANSWERS]
+PENDING.
 
-What I learned: [YOUR WORDS]
-What was hard and how I got past it: [YOUR WORDS]
-What I will learn next on my own: [YOUR WORDS]
+## Practice answers
+
+1 B, 2 A, 3 D, 4 C, 5 B, 6 A, 7 D, 8 C, 9 B, 10 D, 11 A, 12 B, 13 A, 14 C, 15 D.
+
+## Reflection
+
+- What I learned: Saving an event in the same transaction as the order means a failed send won't lose it, and a rolled-back order won't send it.
+- What was hard and how I got past it: Claude showed only the event summary with no details, so I added the full result as JSON text (I still need to retest it).
+- What I will learn on my own next: How to block DNS rebinding on webhooks, since my URL check can't lock the connection to the address it checked.
