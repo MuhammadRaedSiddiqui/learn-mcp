@@ -1,4 +1,4 @@
-https://learn-mcp-step-13.gfxposting.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-13.gfxposting.workers.dev/mcp
 
 Deployed and publicly verified on 2026-12-11. Exactly one production deployment was run. Worker version: `8651caad-b9fa-4c8c-83f1-6e63b7485763`.
 
@@ -79,24 +79,8 @@ Remote work completed on 2026-12-11, each modifying command run only after its s
 
 Authenticated Inspector/Claude/ChatGPT tool runs and screenshots remain for the learner. No Git changes were staged, committed, tagged or pushed by the agent.
 
-## Submission checklist
+## Reflection
 
-- **needs me:** confirm the fork is synced, using GitHub Desktop.
-- **needs me:** review, commit and push the Step 13 code. All implementation files are in this step's folder; local tests/typecheck and remote rebuild/checks passed.
-- **needs me:** review the commit for secrets. The local secret-pattern scan found zero findings; private credential files and generated state are ignored, and `.dev.vars.example` contains names only.
-- **done:** deployed to the new Cloudflare account; live `/mcp` returns unauthenticated 401 and its OAuth metadata returns 200.
-- **done:** tenant envelope and status/approval isolation tests pass; remote forced RLS and foreign-sentinel checks pass. Repeat the authenticated cross-company scenario in the client evidence below.
-- **done:** the local authority-loss test accepts approval, demotes the admin before publishing, and verifies refusal with no publication.
-- **needs me:** authenticated Claude test showing start, status, approval and completion.
-- **needs me:** authenticated ChatGPT custom MCP test showing the same flow.
-- **needs me:** capture and commit `claude.png` and `chatgpt.png` with private information cropped out.
-- **done:** NOTES.md starts with the verified live `/mcp` URL.
-- **needs me:** write the three reflection lines at the end in my own words.
-- **needs me:** tag `step-13-done` and push using GitHub Desktop.
-- **needs me:** submit once or update the bootcamp submission form with fork URL, last completed step and live server URL.
-
-Suggested commit message: `step-13: add tenant-safe sales report workflows with admin approval`
-
-What I learned:
-What was hard and how I got past it:
-What I will learn next on my own:
+- What I learned: A Workflow saves each report step, so it can retry a failed one and wait up to 24 hours for an admin's approval.
+- What was hard and how I got past it: My first remote check found both Hyperdrive origins pooled, so I changed both to direct and reran it, and all 20 checks passed.
+- What I will learn on my own next: How the MCP Tasks extension handles long jobs.
