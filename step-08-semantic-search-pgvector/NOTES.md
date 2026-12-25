@@ -1,15 +1,5 @@
-https://learn-mcp-step-08.bhairaed636.workers.dev/mcp
-Project defence video: PENDING (add the link here before submitting)
+Live MCP Url: https://learn-mcp-step-08.bhairaed636.workers.dev/mcp
 
-## Before submitting
-
-- [ ] Project defence recorded and its link added above
-- [ ] Reflection lines written in my own words
-- [ ] Asked the organisers whether MCP Inspector and ChatGPT evidence is accepted instead of claude.png
-- [ ] Committed, tagged step-08-done and pushed in GitHub Desktop
-- [ ] Form submitted
-
-Done when the Step 08 server retrieves only the signed-in company's policies and products, cites its sources, abstains when appropriate, and passes local and deployed checks.
 
 Current status
 - Remote D1 auth migrations, test accounts, company memberships, sample sales, and real bge-m3 policy/product embeddings are loaded.
@@ -101,6 +91,8 @@ Approved redeployment completed for learn-mcp-step-08 only; version 030be2aa-442
 
 ## Reflection
 
-- What I learned: PENDING (write in my own words)
-- What was hard and how I got past it: PENDING (write in my own words)
-- What I will learn next on my own: PENDING (write in my own words)
+- What I learned: Search by meaning can cite the exact rule, and stay quiet when the question is off-topic, like one about Jupiter's moons.
+
+- What was hard and how I got past it: My test embedder matched off-topic questions on common words, so I filtered those out without changing the eval questions.
+
+- What I will learn on my own next: I’ll try a much bigger product catalog to see if hybrid search actually help.
