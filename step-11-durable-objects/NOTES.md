@@ -1,4 +1,4 @@
-https://learn-mcp-step-11.bhairaed636.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-11.bhairaed636.workers.dev/mcp
 
 Deployed on 2026-12-10 with npm run deploy. Worker: learn-mcp-step-11. Version: 20648f9a-ef16-458a-acc7-c364ebfddd19. Unsigned live MCP and OAuth metadata checks passed.
 
@@ -124,8 +124,8 @@ The protected resource is the live /mcp URL; the authorization-server issuer is 
 
 All work is inside step-11-durable-objects. Review the new state class, allocator and recovery assumptions, all write-tool rate checks, permissions, SQLite migration, configured resource IDs and deployment guard. Historical Neon migration files were copied byte-for-byte. The existing isolation tool matrix was expanded to include all four new tools; its assertions remain intact. Confirm secret files and generated output remain ignored, and fill in your own reflections only after your manual tests.
 
-What I learned:
+## Reflection
 
-What was hard and how I got past it:
-
-What I will learn next on my own:
+- What I learned: A Durable Object per user can safely hold a draft order and a write limit between calls, while the MCP server itself stays stateless.
+- What was hard and how I got past it: A retry could have saved the same order twice, so the order ID is now reserved before saving and reused on retry.
+- What I will learn on my own next: How to safely fix things if Neon is restored but the Durable Object's order ID counter is left as it was.
