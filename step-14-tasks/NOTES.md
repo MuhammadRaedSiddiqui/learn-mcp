@@ -41,12 +41,12 @@ A report finishing between the database-row read and the Workflow-status read co
 
 ## Practice
 
-Practice: (answering after the build, before opening the answers)
+1-B, 2-D, 3-A, 4-B, 5-C, 6-A, 7-D, 8-C, 9-D, 10-A, 11-D, 12-C, 13-C, 14-B, 15-B.
 
 ## Reflection
 
-### What I learned
+- What I learned: A long report can run as an MCP task I check with tasks/get, while the old status tools still work in chats without Tasks.
 
-### What was hard and how I got past it
+- What was hard and how I got past it: A finished report could show as failed, so I re-read the database row once after the Workflow said it was done.
 
-### What I will learn next on my own
+- What I will learn on my own next: How to let only the person who started a task, not any coworker, read or cancel it.
