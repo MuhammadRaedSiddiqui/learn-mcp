@@ -1,4 +1,4 @@
-https://learn-mcp-step-19.himoshi052.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-19.himoshi052.workers.dev/mcp
 
 ## What I built
 
@@ -23,3 +23,11 @@ For a recurring sales review, I’d keep the same metrics, dates and chart posit
 I ran five of the 20 ChatGPT prompts. The other 15 were untested for time. The forecast is a reconstructed estimate based on the previous three months. These tests covered missing history only, so they do not establish forecast accuracy.
 
 I saved [ChatGPT](chatgpt.png) and [Claude](claude.png) screenshots from the same prompts. The screenshots document examples, not a full cross-host evaluation.
+
+## Reflection
+
+- What I learned: The model can build a different sales screen from a plain request, while the server checks the layout and limits the data to what each user can see.
+
+- What was hard and how I got past it: Both admins had the same totals, so I checked which order numbers each one could see to show the companies were kept apart.
+
+- What I will learn on my own next: I'll run the other 15 prompts and learn how to test forecast accuracy with enough past sales data.
