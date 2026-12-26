@@ -1,4 +1,4 @@
-https://learn-mcp-step-18-production.himoshi052.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-18-production.himoshi052.workers.dev/mcp
 
 # Step 18 notes
 
@@ -23,6 +23,8 @@ Staging: https://learn-mcp-step-18-staging.himoshi052.workers.dev/mcp
 
 ## Reflection
 
-1. What I learned:
-2. What was hard and how I got past it:
-3. What I will learn next on my own:
+- What I learned: My 25 live tests had no 503 or 1102 errors, but Cloudflare's metrics showed 8 of 244 calls failing, so I need to check both.
+
+- What was hard and how I got past it: I hit Cloudflare's limit of 10 Hyperdrive configs, so I ran Step 18 in a second account and left Steps 1 to 17 live in the first.
+
+- What I will learn on my own next: I want to find out why production said "no matching rules" for the returns question when the policies were there.
