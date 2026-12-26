@@ -1,7 +1,5 @@
 Live MCP URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
 
-Live /mcp URL: not deployed. Planned URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
-
 # Step 17 notes
 
 ## Stage 1 plain-copy checkpoint
@@ -780,8 +778,12 @@ See RESOURCE-PLAN.md for official free-plan limits checked 2026-12-14 and the
 manual/approval gates. Need 2 spare Hyperdrive configs, 4 queues and 1 D1 database.
 Account usage has not been queried. No cloud resources were created.
 
-## Reflection (learner to complete in their own words)
+## Reflection
 
-What I learned: [to be completed by the learner]
-What was hard and how I got past it: [to be completed by the learner]
-What I will learn next on my own: [to be completed by the learner]
+- What I learned: A tool’s description affects whether the model picks it, so passing tests isn’t enough; I also have to try real prompts.
+
+- What was hard and how I got past it: ChatGPT failed my “what sales data is there” prompt, so I rewrote the describe_schema description, redeployed, and it passed.
+
+- What I will learn on my own next: Why create_order gets its confirmation refused in Claude and ChatGPT when it works in MCP Inspector.
+
+
