@@ -1,4 +1,4 @@
-https://learn-mcp-step-20.himoshi052.workers.dev/mcp
+Live MCP Url: https://learn-mcp-step-20.himoshi052.workers.dev/mcp
 
 # Stockroom billing proposal · Step 20
 
@@ -169,12 +169,16 @@ Check that resource IDs belong to Step 20, migrations 001–023 are unchanged, t
 
 Suggested commit message — `Implement Step 20 tenant billing, metered MCP tools and directory review materials`.
 
-## Practice and reflection
+## Practice 
 
-Practice:
+Practice: 1 D, 2 B, 3 A, 4 C, 5 B, 6 A, 7 C, 8 D, 9 D, 10 A, 11 C, 12 B, 13 D, 14 C, 15 B.
 
-What I learned:
+## Reflection
 
-What was hard and how I got past it:
+- What I learned: The server has to check the company's plan and usage on every tool call, and only a verified Stripe webhook can turn on paid access.
 
-What I will learn next on my own:
+- What was hard and how I got past it: ChatGPT added extra data to the confirm answer and my strict check rejected it, so I let it ignore unknown fields but kept the other checks.
+
+- What I will learn on my own next: How to check the real subscription status and price with Stripe after checkout, before I give paid access.
+
+
