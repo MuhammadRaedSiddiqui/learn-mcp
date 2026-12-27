@@ -50,9 +50,17 @@ export function liveConfig(env) {
   return { key: env.ANTHROPIC_API_KEY, token: env.MCP_TOKEN, url: url.href, model: env.ANTHROPIC_MODEL };
 }
 export function callsFrom(response, mode) {
-  const type = mode === 'choice' ? 'tool_use' : 'mcp_tool_use';
-  return (response.content ?? []).filter(block => block.type === type && (mode === 'choice' || block.server_name === 'stockroom-staging'))
-    .map(({ name, input }) => ({ name, input }));
+  const content = response.content ?? [];
+  if (mode === 'choice') {
+    return content.filter(block => block.type === 'tool_use').map(({ name, input }) => ({ name, input }));
+  }
+  return content.filter(block => block.type === 'mcp_tool_use' && block.server_name === 'stockroom-staging')
+    .map(({ id, name, input }) => {
+      const results = content.filter(block => block.type === 'mcp_tool_result' && id && block.tool_use_id === id);
+      if (!results.length) return { name, input, reason: 'Missing matching MCP tool result' };
+      if (results.some(result => result.is_error)) return { name, input, reason: 'MCP tool returned an error' };
+      return { name, input };
+    });
 }
 export function score(c, calls, tools) {
   const actual = calls[0];
@@ -64,7 +72,10 @@ export function score(c, calls, tools) {
   const argumentsCorrect = Boolean(toolCorrect && parsed.success && Object.entries(c.expected.arguments)
     .every(([key, value]) => isDeepStrictEqual(parsed.data[key], value)));
   const widgetMetadataCorrect = toolCorrect && widgetFor(tool) === c.expected.widget;
-  return { id: c.id, toolCorrect, argumentsCorrect, widgetMetadataCorrect, pass: toolCorrect && argumentsCorrect && widgetMetadataCorrect };
+  const reason = calls.find(call => call.reason)?.reason;
+  return { id: c.id, toolCorrect, argumentsCorrect, widgetMetadataCorrect,
+    pass: toolCorrect && argumentsCorrect && widgetMetadataCorrect && !reason,
+    ...(reason && { reason }) };
 }
 export function choicePayload(c, tools, config) {
   return { model: config.model, max_tokens: 1500,

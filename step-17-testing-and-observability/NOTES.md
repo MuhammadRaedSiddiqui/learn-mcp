@@ -364,8 +364,9 @@ be the separately approved HTTPS staging endpoint. No environment file is read.
 Choice mode reads live tools/list and supplies all actual definitions as client
 tools; returned calls are scored and never executed. Connector mode runs six
 read-only cases and enables only the six explicit sales read tools, also requiring
-readOnlyHint=true, with every other tool default-disabled. Prefer a token granted
-only sales:read in addition to the base MCP scopes. It does not enable writes.
+readOnlyHint=true, with every other tool default-disabled. Use a token with
+`mcp:tools sales:read policy:read`. The `search_sales_policy` tool requires
+`policy:read`. These scopes do not enable writes.
 
 The payloads follow the current
 [Claude client tool API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
@@ -723,8 +724,8 @@ A tool being seen means its name was reported. First pass: 29 PASS, 1 FAIL
 (prompt 9); final: 30 PASS, 0 FAIL.
 
 Prompts 1–4 called list_orders; 5 called get_order. Prompts 6–8 called
-get_sales_summary: summaries/charts worked, but widget rendering was not
-separately confirmed. Prompt 9 initially called no tool and answered from earlier
+get_sales_summary. The chart widgets are visible in `claude.png`.
+Prompt 9 initially called no tool and answered from earlier
 results in the same chat (FAIL). A new-chat rerun called answer_business_question
 with sales_summary and dates 2026-03-01 to 2026-03-31 (final PASS). Prompts 10–12
 called answer_business_question with monthly_order_count, average_order_value
@@ -742,6 +743,7 @@ view_draft. Prompt 24 called submit_draft and placed order 970010 after connecto
 dialog confirmation. Prompt 25 called clear_draft after dialog confirmation.
 
 Prompt 26 called generate_sales_report and reached waiting for admin approval.
+The task status card is visible in `claude.png`.
 Prompt 27 called start_sales_report. Prompt 28 called generate_sales_report
 (routing PASS), but the 18-month report was refused because it requires Tasks
 support. The learner then requested a standard 12-month report and Claude called
@@ -751,6 +753,25 @@ nothing started. Prompt 30 called answer_business_question with monthly_revenue.
 Test-account side effects: order 970010 placed, one report run approved, one draft
 cleared, two 2026 report runs and one 2025 run created. Revenue figures changed
 accordingly (December 410.00).
+
+## Why the evals were run manually
+
+I had no available Claude API credits for this evaluation and did not buy any.
+I used the manual alternative in the Step 17 checklist. I ran all 30 prompts in
+Claude and ChatGPT and recorded first-pass and final results in `evals/`.
+I implemented all three modes of `npm run evals`. Offline validation passed.
+I did not run the choice-only or live connector modes. Manual routing results
+do not prove successful execution or independently verified business answers.
+
+### Prompt 28 wording
+
+In both clients I used a longer version than the canonical prompt in
+`evals/sales-prompts.json`. It explicitly mentioned Tasks and the widget.
+
+> My client supports MCP Tasks. Generate an 18-month sales report beginning in 2025 and show its progress widget. Ask for the size confirmation when required.
+
+Both clients called `generate_sales_report`, so routing passed. The server
+refused the 18-month report in both sessions because neither exposed Tasks.
 
 ## Client comparison
 

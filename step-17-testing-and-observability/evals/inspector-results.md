@@ -50,9 +50,9 @@ final: 30 PASS, 0 FAIL.
 | sales-03 | sales_staff | Bring up the order table for customer 970001, up to 25 orders. | list_orders | {"customerId":970001,"limit":25} | ui://stockroom/orders-table.html | Reported: list_orders. | PASS | PASS |
 | sales-04 | sales_manager | Show up to 25 order rows containing product 970002 between October 1 and December 31, 2026. I need the individual orders, not totals. | list_orders | {"productId":970002,"from":"2026-10-01","to":"2026-12-31","limit":25} | ui://stockroom/orders-table.html | Reported: list_orders. | PASS | PASS |
 | sales-05 | sales_staff | Look up the details of order 970001. | get_order | {"orderId":970001} | none | Reported: get_order. | PASS | PASS |
-| sales-06 | sales_manager | Chart sales by month for 2026. | get_sales_summary | {"groupBy":"month","from":"2026-01-01","to":"2026-12-31"} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; summaries/charts worked; widget rendering not separately confirmed. | PASS | PASS |
-| sales-07 | sales_manager | Chart revenue by product for January 1 through December 31, 2026. Include up to 10 products. | get_sales_summary | {"groupBy":"product","from":"2026-01-01","to":"2026-12-31","limit":10} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; summaries/charts worked; widget rendering not separately confirmed. | PASS | PASS |
-| sales-08 | sales_manager | Give me a revenue chart of our top five customers for October 1 through December 31, 2026. | get_sales_summary | {"groupBy":"customer","from":"2026-10-01","to":"2026-12-31","limit":5} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; summaries/charts worked; widget rendering not separately confirmed. | PASS | PASS |
+| sales-06 | sales_manager | Chart sales by month for 2026. | get_sales_summary | {"groupBy":"month","from":"2026-01-01","to":"2026-12-31"} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; chart widget visible in `claude.png`. | PASS | PASS |
+| sales-07 | sales_manager | Chart revenue by product for January 1 through December 31, 2026. Include up to 10 products. | get_sales_summary | {"groupBy":"product","from":"2026-01-01","to":"2026-12-31","limit":10} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; chart widget visible in `claude.png`. | PASS | PASS |
+| sales-08 | sales_manager | Give me a revenue chart of our top five customers for October 1 through December 31, 2026. | get_sales_summary | {"groupBy":"customer","from":"2026-10-01","to":"2026-12-31","limit":5} | ui://stockroom/sales-chart.html | Reported: get_sales_summary; chart widget visible in `claude.png`. | PASS | PASS |
 | sales-09 | sales_manager | How much did we sell in March 2026? | answer_business_question | {"question":"sales_summary","from":"2026-03-01","to":"2026-03-31"} | none | Reported: No tool on first pass; answer_business_question (sales_summary, 2026-03-01 to 2026-03-31) in a new chat. | FAIL | PASS |
 | sales-10 | sales_staff | How many orders did we take each month from March 1 through March 31, 2026? Give me the counts without a chart. | answer_business_question | {"question":"monthly_order_count","from":"2026-03-01","to":"2026-03-31"} | none | Reported: answer_business_question (monthly_order_count). | PASS | PASS |
 | sales-11 | sales_manager | What was the average order value from January 1 through December 31, 2026? I just need the number. | answer_business_question | {"question":"average_order_value","from":"2026-01-01","to":"2026-12-31"} | none | Reported: answer_business_question (average_order_value). | PASS | PASS |
@@ -77,8 +77,8 @@ final: 30 PASS, 0 FAIL.
 | sales-30 | sales_manager | Give me monthly revenue figures for January 1 through December 31, 2026, up to 12 months. I want plain numbers, not the chart or a long-running report. | answer_business_question | {"question":"monthly_revenue","from":"2026-01-01","to":"2026-12-31","limit":12} | none | Reported: answer_business_question (monthly_revenue). | PASS | PASS |
 
 Prompt 9 first pass answered from earlier results in the same chat without a tool
-call. Its passing rerun used a new chat. Widget rendering for prompts 6–8 was not
-separately confirmed. All three direct create_order attempts were refused.
+call. Its passing rerun used a new chat. The chart widgets for prompts 6–8 and
+the task status card for prompt 26 are visible in `claude.png`. All three direct create_order attempts were refused.
 
 Side effects in the test account: order 970010 placed, one report run approved,
 one draft cleared, two 2026 report runs and one 2025 run created. Revenue figures

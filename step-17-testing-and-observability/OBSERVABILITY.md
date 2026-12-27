@@ -1,8 +1,8 @@
 # Step 17 observability
 
-Status: implemented and checked locally. No deployment or dashboard inspection
-has been performed. Stored logs, exported spans and routing improvements remain
-unmeasured until the separately approved deployment and manual client runs.
+Deployed to `learn-mcp-step-17` on 2026-12-18. The Cloudflare dashboard showed
+Workers Logs and traces, including `tool_call` summary lines with request and
+trace IDs and a `connect` span. Metrics screenshots have not yet been captured.
 
 ## What the application records
 

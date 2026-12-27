@@ -2,9 +2,6 @@ name: Step 17 local checks
 
 on:
   push:
-    paths:
-      - 'step-17-testing-and-observability/**'
-      - '.github/workflows/step-17.yml'
 
 permissions:
   contents: read

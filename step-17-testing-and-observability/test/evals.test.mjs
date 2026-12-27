@@ -26,16 +26,40 @@ test('offline validation rejects unknown tools, invalid arguments, widgets and w
   const bad = structuredClone(cases); bad.find(c => c.expected.tool === 'create_order').connector = true;
   assert.throws(() => validateCases(bad, tools), /read-only/);
 });
-test('parses structured tool calls only, ignores prose, results and other servers', () => {
+test('parses structured tool calls only, ignoring prose and other servers', () => {
   // Synthetic parser fixture, not a recorded model evaluation.
   const content = [{type:'text',text:'Use create_order with {}'},
     {type:'tool_use',name:'list_orders',input:{limit:10}},
-    {type:'mcp_tool_use',server_name:'stockroom-staging',name:'get_order',input:{orderId:970001}},
+    {type:'mcp_tool_use',id:'order',server_name:'stockroom-staging',name:'get_order',input:{orderId:970001}},
     {type:'mcp_tool_use',server_name:'other',name:'create_order',input:{}},
-    {type:'mcp_tool_result',content:'not a selection'}];
+    {type:'mcp_tool_result',tool_use_id:'order',is_error:false,content:[]}];
   assert.deepEqual(callsFrom({content},'choice'),[{name:'list_orders',input:{limit:10}}]);
   assert.deepEqual(callsFrom({content},'connector'),[{name:'get_order',input:{orderId:970001}}]);
   assert.deepEqual(callsFrom({content:[content[0]]},'choice'),[]);
+});
+function scoreConnector(...results) {
+  const use = { type: 'mcp_tool_use', id: 'orders', server_name: 'stockroom-staging',
+    name: 'list_orders', input: { limit: 10 } };
+  return score(cases[0], callsFrom({ content: [use, ...results] }, 'connector'), tools);
+}
+const goodResult = { type: 'mcp_tool_result', tool_use_id: 'orders', is_error: false, content: [] };
+test('connector fails a correct selection when the matching result is an error', () => {
+  const result = scoreConnector({ ...goodResult, tool_use_id: 'other' }, { ...goodResult, is_error: true });
+  assert.equal(result.toolCorrect, true);
+  assert.equal(result.pass, false);
+  assert.match(result.reason, /error/i);
+});
+test('connector fails a correct selection without a matching result', () => {
+  for (const result of [scoreConnector(), scoreConnector({ ...goodResult, tool_use_id: 'other' })]) {
+    assert.equal(result.toolCorrect, true);
+    assert.equal(result.pass, false);
+    assert.match(result.reason, /missing/i);
+  }
+});
+test('connector passes a correct selection with a successful matching result', () => {
+  const result = scoreConnector({ ...goodResult, tool_use_id: 'other', is_error: true }, goodResult);
+  assert.equal(result.pass, true);
+  assert.equal(result.reason, undefined);
 });
 test('scores tool, normalized arguments and widget metadata without executing tools', () => {
   assert.equal(score(cases[0],[{name:'list_orders',input:{limit:10}}],tools).pass,true);
