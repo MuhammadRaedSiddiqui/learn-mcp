@@ -1,5 +1,7 @@
 Live MCP URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
 
+CI: GitHub Actions was disabled on my fork by GitHub and re-enabled on 2026-12-27; Runs resume from the commit below.
+
 # Step 17 notes
 
 ## Stage 1 plain-copy checkpoint
