@@ -26,11 +26,21 @@ Official references: [handler](https://developers.cloudflare.com/agents/model-co
 
 ## Deployment setup
 
-Step 11 reuses Step 10's two Hyperdrive configs and the Step 10 Neon branch because the free plan limit of 10 Hyperdrive configs was reached. No Neon schema migration is needed or was run. Step 11 has its own D1 auth database and KV namespace; their bindings and the reused Hyperdrive IDs are configured in wrangler.jsonc. The user confirmed BETTER_AUTH_SECRET exists and the D1 migrations are applied.
+No Neon schema migration was needed or run. The D1 and KV bindings and both Hyperdrive IDs are in wrangler.jsonc. The user confirmed that BETTER_AUTH_SECRET exists and the D1 migrations are applied.
 
-Only learn-mcp-step-11 was deployed. Secret files were not read or copied. Nothing was committed, pushed or tagged. The first sandboxed deploy attempt failed with a permission/fetch error; the same authorized command succeeded outside the sandbox.
+Only learn-mcp-step-11 was deployed. Secret files were not read or copied. The first sandboxed deploy attempt failed with a permission/fetch error; the same authorized command succeeded outside the sandbox.
 
-The Cloudflare dashboard opened at its login page. No credentials were entered and no dashboard settings were changed. The user explicitly waived the agent's dashboard check and will verify the namespace in their own browser. Deployment output lists USER_STATE (UserState), but browser namespace verification is not claimed. Suggested path: Cloudflare account > Workers & Pages > learn-mcp-step-11 > Bindings > USER_STATE; the namespace is also under Storage & databases > Durable Objects.
+The user verified the USER_STATE Durable Object binding in the Cloudflare dashboard (Workers & Pages > learn-mcp-step-11 > Bindings). See cloudflare-do.png.
+
+## Known deviation: shared infrastructure with Step 10
+
+Step 11 has its own Worker, D1 auth database, KV namespace and Durable Object namespace.
+
+The Step 11 README calls for each step to have its own resources. Step 11 reuses Step 10's two Hyperdrive configs and Neon branch because the free-plan limit of 10 Hyperdrive configs was reached. A separate Neon branch named `step-11` was created. Nothing connects to it.
+
+Step 10 adds one to the highest order ID in the database. Step 11 reserves IDs through the Durable Object. The two Workers could assign the same order ID within a company only if both wrote orders for the same company ID. Each step has its own sign-in database. The company IDs differed in these tests. No collision was seen.
+
+To fix this, create two Hyperdrive configs for the Step 11 branch. Point one at the shared database and the other at the enterprise database. Disable query caching on both. Replace the two IDs in `wrangler.jsonc` and redeploy Step 11.
 
 ## Sign up, find your company ID, and seed demo data
 
@@ -61,7 +71,7 @@ Use direct, non-pooler URLs with a supported TLS sslmode (require, verify-ca or 
 node scripts/seed-step11-demo.mjs YOUR_STEP11_COMPANY_ID
 ```
 
-The script privately reads .env.neon-step11, verifies that the company exists and routes through Step 11 D1, and inserts fictional rows for that company using the inherited learn_mcp_step_10_owner role. It does not migrate the schema. It checks existing demo rows and is safe to rerun with the same fixtures; conflicting rows cause rollback rather than overwriting data. The agent did not run the live seed or read its env file.
+The script privately reads .env.neon-step11, verifies that the company exists and routes through Step 11 D1, and inserts fictional rows for that company using the inherited learn_mcp_step_10_owner role. It does not migrate the schema. It checks existing demo rows and is safe to rerun with the same fixtures; conflicting rows cause rollback rather than overwriting data. The user ran the seed on 2026-12-10: 5 customers, 1 category, 5 products, 8 orders and 8 order items were inserted. The secret env file was deleted afterwards.
 
 The seed creates customers and products 970001 through 970005. For the client tests below, use customer 970001 and products 970001 and 970002. Because the database branch is shared, keep the company ID correct.
 
@@ -118,7 +128,19 @@ All three discovery URLs returned HTTP 200 JSON:
 - https://learn-mcp-step-11.bhairaed636.workers.dev/.well-known/oauth-protected-resource/mcp
 - https://learn-mcp-step-11.bhairaed636.workers.dev/.well-known/oauth-authorization-server/api/auth
 
-The protected resource is the live /mcp URL; the authorization-server issuer is https://learn-mcp-step-11.bhairaed636.workers.dev/api/auth. Metadata exposes authorization, token and dynamic-registration endpoints under /api/auth/oauth2/ and supports PKCE S256. No signed live MCP calls, real-client OAuth flow, live seed, or browser namespace verification was performed by the agent; those checks remain for the user.
+The protected resource is the live /mcp URL; the authorization-server issuer is https://learn-mcp-step-11.bhairaed636.workers.dev/api/auth. Metadata exposes authorization, token and dynamic-registration endpoints under /api/auth/oauth2/ and supports PKCE S256. The user did the signed live checks below.
+
+## Live test results
+
+**MCP Inspector** used Streamable HTTP with OAuth. The draft grew from one line to two. `submit_draft` saved order 970009. A second `submit_draft` returned the same receipt and `draftId`. It created no second order. Then `view_draft` returned `{"draft":null}`.
+
+`clear_draft` returned "Write-tool limit reached (20 per minute). Try again in 26 seconds. Retrying sooner will not work." While the limit was active, `view_draft` still worked. After the wait, `clear_draft` succeeded.
+
+**ChatGPT** built the draft over several messages and submitted it as order 970010. See chatgpt.png for the draft and receipt. In a separate test with MCP Inspector, the user reported that ChatGPT received the server's rate-limit error with "Try again in 28 seconds."
+
+**Claude** built the draft over several messages and submitted it as order 970011. A repeat submission returned the same receipt. Claude also showed the rate-limit error. See claude.png.
+
+The counter belongs to the signed-in user and company. MCP Inspector, Claude and ChatGPT share it when they use the same account and company. ChatGPT alone made 60 calls in 3 minutes 51 seconds, about 15 calls per minute. It did not hit the limit on its own. The error appeared when ChatGPT and Inspector calls counted toward the same limit in the same minute.
 
 ## Diff review
 
