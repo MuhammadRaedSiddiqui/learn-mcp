@@ -1,8 +1,42 @@
 Live MCP URL: https://learn-mcp-step-17.gfxposting.workers.dev/mcp
 
-CI: GitHub Actions was disabled on my fork by GitHub and re-enabled on 2026-12-27; Runs resume from the commit below.
-
 # Step 17 notes
+
+## Evidence for the checklist
+
+These files are in this step's folder.
+
+- `claude.png` shows the Claude client run of the 30 evaluation prompts (committed earlier).
+- `chatgpt.png` shows the ChatGPT client run (committed earlier).
+- `ci.png` records GitHub Actions run #30, “Step 17: note CI re-enable”, for commit
+  `b1d020f`. The status was Success and the run took 2m 46s. The `step-17.yml`
+  workflow ran on push with no path filter.
+- `claude-trace.png` shows the Cloudflare Workers Logs event for one Claude
+  `list_orders` call by test user B on 2026-12-27 at 21:29 PKT. The `userId`
+  and `companyId` start with `ec4b0f8f`. The event contains no email, token
+  or order content.
+  - `result` = `ok`
+  - `durationMs` = `3842`
+  - `requestId` = `13b4ed7e-8f66-458b-90ad-cbd2ef3d2ebf`
+  - `traceId` = `cfeaa0eee0d6a9cf036775dc63212a43`
+- `claude-trace-span.png` shows the Cloudflare trace for that `traceId`, opened with “View trace”.
+
+  Observation: Trace cfeaa0eee0d6a9cf036775dc63212a43: POST /mcp took 4.06 s, containing tool.call at 3.84 s. Inside tool.call: three D1 queries (179, 168 and 173 ms; the third reads the member role and tenant routing) and a durable_object_subrequest (839 ms). The db.transaction span: not visible in this screenshot.
+
+- `claude-trace-db.png` shows the `db.transaction` operation event found by searching for that `requestId`.
+
+  Observation: Searching the requestId 13b4ed7e-8f66-458b-90ad-cbd2ef3d2ebf found the db.transaction operation line, result ok, duration 1759 ms, with the same requestId as the tool_call event.
+
+- `metrics.png` shows the Cloudflare Workers metrics tab for `learn-mcp-step-17`.
+
+  Observation: Last hour: 4 invocations, all HTTP 200, 0.0% error rate. Request duration P99 3.85 s, CPU time P99 99 ms, wall time P50 2.56 s. 3 cold starts (startup time P50 164 ms). The subrequests panels showed no data.
+
+### GitHub Actions settings
+
+GitHub disabled Actions on my fork on its own. I re-enabled Actions on
+2026-12-27 and disabled the Step 18 workflow in the Actions settings because
+it runs `cf deploy` and references secrets. My fork has no repository or
+environment secrets. I changed no files to update these settings.
 
 ## Stage 1 plain-copy checkpoint
 
@@ -575,6 +609,10 @@ the check then passed. No real secret file, cloud command, remote database opera
 deployment, Git add/commit/push, or Claude API call was used. No GitHub secret is
 needed for these local checks. Routing improvements and hosted telemetry remain
 unmeasured until the manual runs. Stage 6 has not begun.
+
+### Hosted timing observation
+
+The 3.8 s call spent about 1.4 s in D1 queries and a Durable Object subrequest before the database transaction. The db.transaction operation event for the same request took 1759 ms (claude-trace-db.png); the span itself was not visible in the trace screenshot. The Worker also had 3 cold starts among 4 requests in the metrics window. I did not confirm that Neon was waking from idle.
 
 ### Files changed for descriptions and Stage 5
 

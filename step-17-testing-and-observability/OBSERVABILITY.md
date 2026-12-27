@@ -2,7 +2,8 @@
 
 Deployed to `learn-mcp-step-17` on 2026-12-18. The Cloudflare dashboard showed
 Workers Logs and traces, including `tool_call` summary lines with request and
-trace IDs and a `connect` span. Metrics screenshots have not yet been captured.
+trace IDs and a `connect` span. Metrics screenshots are saved as `metrics.png`.
+See `claude-trace.png`, `claude-trace-span.png` and `claude-trace-db.png` for one correlated Claude tool call.
 
 ## What the application records
 
@@ -122,8 +123,7 @@ UUID is the application join key; this code does not fabricate traceparent heade
 or claim one continuous trace across durable waits. It does not keep a custom span
 open over a Workflow's long waitForEvent/hibernation. Step execution and Worker-side
 binding calls are instrumented independently, and recorded tracing depends on an
-active runtime trace. No tracing behavior in Cloudflare's hosted dashboard has
-been verified locally.
+active runtime trace. Hosted behaviour was checked once on 2026-12-27 on the Cloudflare dashboard: see claude-trace.png, claude-trace-span.png, claude-trace-db.png and metrics.png.
 
 ## Local verification
 
