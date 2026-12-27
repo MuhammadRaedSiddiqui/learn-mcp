@@ -1,10 +1,14 @@
-# Step 04 progress
-
 Live /mcp URL: https://learn-mcp-step-04.bhairaed636.workers.dev/mcp
+
+# Step 04 progress
 
 ## Current status
 
-2026-12-08: completed the approved DCR-only change locally. The former CIMD transport blocker is removed. No separate service was built and nothing was deployed. Real ChatGPT sign-in remains a manual check against a future deployed Worker.
+Tool text now includes the returned note details, note summaries with pagination, and company member IDs/roles for text-only clients; structured results, schemas and authorization checks are unchanged.
+
+Added Claude's exact OAuth callback https://claude.ai/api/mcp/auth_callback to the DCR allowlist, with registration, altered-callback rejection and full local OAuth flow tests.
+
+The Worker is deployed. Its KV and D1 resources exist and are bound in wrangler.jsonc, remote migrations are applied, and the auth secret is set. MCP Inspector, ChatGPT and Claude have been tested live by hand as recorded below. No separate fetch service was built.
 
 The user's approved DCR-only instruction overrides the README's preferred CIMD configuration. The README and all other bootcamp-owned files remain unchanged.
 
@@ -31,7 +35,7 @@ References checked:
 ## DCR controls
 
 - mcp() remains the single OAuth server; no separate oauthProvider() was added. allowDynamicClientRegistration and allowUnauthenticatedClientRegistration are explicitly true. Removing cimd() stops discovery from advertising client_id_metadata_document_supported as true.
-- Before registration, every redirect URI must match either https://chatgpt.com/connector/oauth/<id> (one nonempty ID segment), https://chatgpt.com/connector_platform_oauth_redirect, or an HTTP callback on exactly localhost, 127.0.0.1 or [::1]. ChatGPT callbacks accept no extra port, query or fragment. Credentials, fragments, lookalike hosts, alternate IP spellings and mixed allowed/disallowed lists are refused. Supplied logout redirect lists follow the same policy.
+- Before registration, every redirect URI must match https://chatgpt.com/connector/oauth/<id> (one nonempty ID segment), https://chatgpt.com/connector_platform_oauth_redirect, exactly https://claude.ai/api/mcp/auth_callback, or an HTTP callback on exactly localhost, 127.0.0.1 or [::1]. ChatGPT and Claude callbacks accept no extra port, query or fragment. Credentials, fragments, lookalike hosts, alternate IP spellings and mixed allowed/disallowed lists are refused. Supplied logout redirect lists follow the same policy.
 - The documented Better Auth before hook also validates client creation/update endpoints, so they cannot save broader redirect metadata. validateRedirectUri requires BOTH the allowlist and Better Auth's own registered-URI match, including its native loopback-port exception. Previously saved unsafe clients cannot bypass the new policy during authorization.
 - clientRegistrationDefaultApplicationType is infer, so HTTP loopback Inspector callbacks use native rules. clientRegistrationRequirePKCE remains true. Discovery advertises S256. Only authorization_code and refresh_token grants are enabled.
 - resource is the configured origin plus /mcp. The full flow passes it in authorization and token requests, verifies that the issued JWT audience includes /mcp, and successfully calls /mcp. OIDC can additionally include the userinfo resource in the audience array. Verification still requires this server's audience.
@@ -49,15 +53,7 @@ Source searches and npm ls --all showed no other consumers before removal. npm i
 
 ## Verification: actual output
 
-Commands were run inside step-04-auth/ with no secret-file loading.
-
-### npm install
-
-```text
-npm install --fetch-timeout=20000 --fetch-retries=1 --no-audit --no-fund
-removed 2 packages in 5s
-(exit 0)
-```
+Fresh npm test and typecheck runs were performed inside step-04-auth/ for this documentation update, with no secret-file loading.
 
 ### Type check
 
@@ -66,7 +62,7 @@ removed 2 packages in 5s
 > node scripts/local.mjs types && tsc
 Runtime types generated.
 Types written to worker-configuration.d.ts
-(exit 0; tsc produced no errors)
+typecheck exit: 0
 ```
 
 ### Tests
@@ -74,25 +70,19 @@ Types written to worker-configuration.d.ts
 ```text
 > learn-mcp-step-04@0.1.0 test
 > vitest run
-Test Files  4 passed (4)
-     Tests  84 passed (84)
-  Duration  47.12s
+Test Files  5 passed (5)
+     Tests  103 passed (103)
+  Duration  54.13s
+npm test exit: 0
 ```
 
-Tests cover allowed/refused registration, mixed lists, unsafe saved clients, exact registered-callback matching, registration rate limits, metadata without CIMD and with registration/S256, and three complete DCR -> authorize -> token -> /mcp -> refresh flows (Inspector and both ChatGPT callback forms). Earlier user/company isolation, resource, prompt, role/demotion/removal, missing-token discovery, invalid signature, issuer, audience, expiry and token-type tests still pass. Company claims stay bound through refresh even when the browser session changes company.
+Tests cover allowed/refused registration, mixed lists, unsafe saved clients, exact registered-callback matching, registration rate limits, metadata without CIMD and with registration/S256, and four complete DCR -> authorize -> token -> /mcp -> refresh flows (Inspector, both ChatGPT callback forms and Claude). User/company isolation, resource, prompt, role/demotion/removal, missing-token discovery, invalid signature, issuer, audience, expiry and token-type tests still pass. Legacy Inspector compatibility preserves authorization checks. Tool text carries returned values, pagination and clear empty-list results without including note bodies in lists. Company claims stay bound through refresh even when the browser session changes company.
 
-### Secret-pattern check
-
-```text
-Scanned 122 tracked and Step 04 text files; excluded 1 secret-like filenames without reading them.
-Secret-pattern findings: 0. No values printed.
-```
-
-This bounded scan cannot prove the absence of every possible credential format. New source contains placeholders and explicitly test-only credentials. The tests use explicit emulated bindings; local Wrangler scripts use test/local.public.env and do not load .dev.vars or implicit .env files.
+The tests use explicit emulated bindings and test-only credentials; local Wrangler scripts use test/local.public.env and do not load .dev.vars or implicit .env files. No secret values or resource IDs are included in these notes.
 
 ## Other retained configuration
 
-- The Worker is learn-mcp-step-04, with independent NOTES KV and AUTH_DB D1 bindings. Resource IDs are still placeholders. D1 holds auth/membership/rate-limit data; notes stay in KV. Existing CLI-generated migrations 0001_auth.sql and 0002_rate_limit.sql remain; this change needs no schema migration.
+- The deployed Worker is learn-mcp-step-04, with existing independent NOTES KV and AUTH_DB D1 resources bound in wrangler.jsonc. D1 holds auth/membership/rate-limit data; notes stay in KV. CLI-generated migrations 0001_auth.sql and 0002_rate_limit.sql have been applied remotely, and the auth secret is set. Resource IDs and secret values are intentionally not recorded here.
 - baseURL is the configured origin and basePath is /api/auth. trustedOrigins permits that origin for browser auth actions. The URL is public configuration; the secret is supplied through bindings. emailAndPassword is enabled with minimum length 12. No external identity provider, mail service or SSO was added.
 - UUID IDs and the first-session hook create a personal company with an admin membership. The organization plugin permits member/admin roles, enforced by its member/invitation hooks.
 - jwt() provides encrypted signing keys. disabledPaths ["/token"] and disableSettingJwtHeader prevent the separate session-JWT endpoint/header. The resource route additionally requires at+jwt after signature verification. Issuer, expiry, audience, azp and mcp:tools scope are verified.
@@ -102,47 +92,48 @@ This bounded scan cannot prove the absence of every possible credential format. 
 - Browser origins are an exact allowlist, data responses are no-store, and sign-in/consent/company pages use CSP nonces and text-only client labels. No IP-derived authorization, credential logging or token passthrough was introduced.
 - The Wrangler alias zod/v4 -> zod remains because local startup previously reproduced ZodLazy is not a constructor. It makes the bundle share one Zod runtime.
 
-## Manual steps
+## Live testing (done by me by hand)
 
-No deployment, secret put, resource creation, remote migration or Git write command has been run. Never deploy the public test-only secret. If your D1 free-plan database limit has been reached, consult ../docs/costs-and-cleanup.md before creating another database.
+These are my manual test results, separate from the automated local tests:
 
-When you choose to prepare deployment, run these yourself from step-04-auth/:
+- MCP Inspector connected through OAuth using DCR and showed 5 tools.
+- As user A, I created a note and listed it. list_company_members showed me as admin.
+- As user B (a second account), list_notes was empty. get_note with A's note ID returned "No note has that ID". B saw only himself in list_company_members.
+- ChatGPT listed A's note. Screenshot: chatgpt.png.
+- Claude on the free plan, using automatic registration through DCR, listed and opened A's note after the Claude callback fix and the readable-text fix. Screenshot: claude.png.
 
-```powershell
-npx wrangler kv namespace create learn-mcp-step-04-notes
-npx wrangler d1 create learn-mcp-step-04-auth
-```
+## Known issues
 
-Replace the placeholder resource IDs in wrangler.jsonc with the returned Step 04 IDs. Set BETTER_AUTH_URL in Wrangler vars to your actual Step 04 HTTPS Worker origin. Generate a new random secret of at least 32 characters privately. For private local testing, create .dev.vars yourself using .dev.vars.example; the agent must not read it. npm run dev intentionally uses loopback/public test bindings instead.
+- On the first try, Create account or Sign in sometimes shows "Unauthorized" and works on the second click. Cause not investigated.
+- CIMD is not implemented; see "Why DCR, and when to revisit CIMD" above.
 
-Only you run the remote commands:
+## Manual upkeep
 
-```powershell
-npx wrangler secret put BETTER_AUTH_SECRET
-npx wrangler d1 migrations apply learn-mcp-step-04-auth --remote
-npx wrangler deploy
-```
+Deployment, resource creation/binding, remote migrations and secret setup are already complete. For future private local testing, manage .dev.vars yourself using .dev.vars.example; the agent must not read it. npm run dev intentionally uses loopback/public test bindings. Never use those public test-only credentials for deployment.
 
-Connect MCP Inspector and ChatGPT to the deployed /mcp URL. Copy the exact production redirect URI from ChatGPT's connection management page; it must match one of the allowed forms. With CIMD absent, ChatGPT should use the advertised DCR endpoint. Complete sign-in/company selection/consent and verify the actual deployed connection. Claude account work is skipped.
+For future schema changes: npm run db:generate -- --output ./migrations/0003_describe_change.sql, then npm run db:migrate:local. Review SQL before applying remotely yourself. Review/commit/tag/push manually in GitHub Desktop. Practice answers and project defence remain your own work.
 
-For future schema changes: npm run db:generate -- --output ./migrations/0003_describe_change.sql, then npm run db:migrate:local. Review SQL before applying remotely yourself. Review/commit/tag/push manually in GitHub Desktop. Reflection, practice answers and project defence remain your own work.
-
-## Files changed for the DCR-only revision
+## Files changed
 
 | File | Simple reason |
 | --- | --- |
 | src/auth.ts | Remove CIMD; enforce callback policy; select only the Cloudflare IP header for rate limiting. |
-| src/redirect-policy.ts | Define the permitted ChatGPT and loopback callback forms. |
+| src/redirect-policy.ts | Define permitted callbacks, including Claude's exact OAuth callback. |
+| src/index.ts | Return readable tool results in text and use legacy stateless compatibility for Inspector. |
 | src/cimd-fetch.ts (deleted) | Remove the unsupported custom metadata transport. |
 | test/cimd.test.ts (deleted) | Remove tests for the deleted transport. |
 | test/dcr.test.ts | Check registration policy, saved-client safety and explicit-IP rate limits. |
-| test/auth.test.ts | Check that discovery advertises DCR/S256 and not CIMD. |
-| test/oauth-flow.test.ts | Exercise Inspector and both ChatGPT callback flows; check resource audience and company-preserving refresh. |
+| test/auth.test.ts | Check discovery, member text results and current role enforcement. |
+| test/oauth-flow.test.ts | Exercise Inspector, both ChatGPT callback forms and Claude; check resource audience and company-preserving refresh. |
+| test/legacy.test.ts | Verify older Inspector requests retain token, audience, company and role checks. |
+| test/server.test.ts | Check note results in readable text, pagination, empty lists, resources and prompts. |
 | package.json | Remove only the two unused direct dependencies. |
 | package-lock.json | Record those dependency removals. |
 | NOTES.md | Replace the old blocker with the DCR decision, trade-offs, evidence and manual steps. |
+| chatgpt.png | Screenshot of the live ChatGPT test. |
+| claude.png | Screenshot of the live Claude test. |
 
-Worker binding types were regenerated by typecheck. No bootcamp-owned file, other step, remote resource or separate fetch service was changed.
+Worker binding types were regenerated by typecheck. This documentation update changes only NOTES.md; it does not change code, bootcamp-owned files, other steps or remote resources.
 
 ## Reflection
 

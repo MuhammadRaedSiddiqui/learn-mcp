@@ -7,6 +7,7 @@ it.each([
   "http://localhost:6274/oauth/callback",
   "https://chatgpt.com/connector_platform_oauth_redirect",
   "https://chatgpt.com/connector/oauth/test-connection_123",
+  "https://claude.ai/api/mcp/auth_callback",
 ])("completes DCR, authorization, token, MCP and refresh with %s", async (redirectUri) => {
   await setupAuth();
   // This file uses real Better Auth key generation, not the public test key.

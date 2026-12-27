@@ -60,7 +60,6 @@ async function read<T>(name: string, args: Record<string, unknown> = {}): Promis
   expect(result.isError).not.toBe(true);
   expect(result.structuredContent).toBeDefined();
   expect(text(result)).not.toBe("");
-  expect(text(result).length).toBeLessThan(300);
   const output = result.structuredContent as Record<string, unknown>;
   if (name === "create_note" || name === "get_note") {
     expect(Object.keys(output)).toEqual(["note"]);
@@ -290,19 +289,58 @@ it("does not delete an existing note when the supplied ID is invalid", async () 
   expect(await env.NOTES.get(`org:company-1:user:user-a:note:${note.id}`, "json")).toEqual(note);
 });
 
-it("returns short readable summaries alongside complete structured notes", async () => {
+it("returns complete readable text alongside structured notes without note bodies in lists", async () => {
   const result = await call("create_note", { title: "Account call", content: "x".repeat(5000) });
   expect(result.isError).not.toBe(true);
   const { note } = result.structuredContent as { note: Note };
   expect(note.content).toHaveLength(5000);
-  expect(text(result)).toBe(`Created note "Account call" (${note.id}).`);
+  for (const value of [note.id, note.title, note.content, note.createdAt]) expect(text(result)).toContain(value);
   const retrieved = await call("get_note", { id: note.id });
   expect(retrieved.structuredContent).toEqual({ note });
-  expect(text(retrieved)).toBe(`Retrieved note "Account call" (${note.id}).`);
+  for (const value of [note.id, note.title, note.content, note.createdAt]) expect(text(retrieved)).toContain(value);
   const listed = await call("list_notes");
-  expect(text(listed)).toBe("Found 1 note.");
+  for (const value of [note.id, note.title, note.createdAt]) expect(text(listed)).toContain(value);
+  expect(text(listed)).not.toContain(note.content);
   expect(listed.structuredContent).toEqual({
     notes: [{ id: note.id, title: note.title, createdAt: note.createdAt }], nextCursor: null,
   });
+});
+
+it("includes optional tags in create, get and list text, and delete text confirms its structured result", async () => {
+  const created = await call("create_note", { title: "Tagged account", content: "Call back tomorrow.", tag: "follow_up" });
+  const { note } = created.structuredContent as { note: Note };
+  const retrieved = await call("get_note", { id: note.id });
+  for (const result of [created, retrieved]) {
+    const { note: structured } = result.structuredContent as { note: Note };
+    for (const value of Object.values(structured)) expect(text(result)).toContain(value);
+  }
+  const listed = await call("list_notes");
+  const page = listed.structuredContent as Page;
+  for (const summary of page.notes) for (const value of Object.values(summary)) expect(text(listed)).toContain(value);
+  expect(text(listed).split("\n").filter((line) => line.startsWith("ID: "))).toHaveLength(page.notes.length);
+  expect(text(listed)).not.toContain(note.content);
+  const deleted = await call("delete_note", { id: note.id });
+  expect(deleted.structuredContent).toEqual({ id: note.id, deleted: true });
+  expect(text(deleted)).toBe(`Deleted note ${note.id}.`);
+});
+
+it("states clearly when the notes list is empty", async () => {
+  const result = await call("list_notes");
+  expect(result.structuredContent).toEqual({ notes: [], nextCursor: null });
+  expect(text(result)).toBe("No notes found.");
+});
+
+it("includes every note summary and the returned pagination cursor in text", async () => {
+  for (const title of ["First account", "Second account", "Third account"]) {
+    await call("create_note", { title, content: "Private body excluded from lists." });
+  }
+  const result = await call("list_notes", { limit: 2 });
+  const page = result.structuredContent as Page;
+  expect(page.notes).toHaveLength(2);
+  expect(page.nextCursor).toEqual(expect.any(String));
+  for (const summary of page.notes) for (const value of Object.values(summary)) expect(text(result)).toContain(value);
+  expect(text(result).split("\n").filter((line) => line.startsWith("ID: "))).toHaveLength(2);
+  expect(text(result)).toContain(`nextCursor: ${page.nextCursor}`);
+  expect(text(result)).not.toContain("Private body excluded from lists.");
 });
 

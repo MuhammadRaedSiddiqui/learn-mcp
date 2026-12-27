@@ -128,7 +128,11 @@ Do not call create_note or delete_note; this workflow only reads notes.`,
         notes,
         nextCursor: page.list_complete ? null : page.cursor,
       },
-      content: [{ type: "text", text: `Found ${notes.length} note${notes.length === 1 ? "" : "s"}.${page.list_complete ? "" : " More notes are available; use nextCursor for the next page."}` }],
+      content: [{ type: "text", text: [
+        notes.length === 0 ? "No notes found." : `Found ${notes.length} note${notes.length === 1 ? "" : "s"}.`,
+        ...notes.map((note) => `ID: ${note.id} | Title: ${JSON.stringify(note.title)} | Created: ${note.createdAt}${note.tag === undefined ? "" : ` | Tag: ${note.tag}`}`),
+        ...(page.list_complete ? [] : [`More notes are available. nextCursor: ${page.cursor}`]),
+      ].join("\n") }],
     };
   });
 
@@ -143,7 +147,7 @@ Do not call create_note or delete_note; this workflow only reads notes.`,
     if (note === null) return missingNote(id);
     return {
       structuredContent: { note },
-      content: [{ type: "text", text: `Retrieved note "${note.title}" (${note.id}).` }],
+      content: [{ type: "text", text: `Retrieved note "${note.title}" (${note.id}).\nCreated: ${note.createdAt}${note.tag === undefined ? "" : `\nTag: ${note.tag}`}\nContent:\n${note.content}` }],
     };
   });
 
@@ -171,7 +175,7 @@ Do not call create_note or delete_note; this workflow only reads notes.`,
     // No global notifications: the Agents event bus is shared across principals.
     return {
       structuredContent: { note },
-      content: [{ type: "text", text: `Created note "${note.title}" (${note.id}).` }],
+      content: [{ type: "text", text: `Created note "${note.title}" (${note.id}).\nCreated: ${note.createdAt}${note.tag === undefined ? "" : `\nTag: ${note.tag}`}\nContent:\n${note.content}` }],
     };
   });
 
@@ -204,7 +208,7 @@ Do not call create_note or delete_note; this workflow only reads notes.`,
     };
     const { results } = await env.AUTH_DB.prepare('SELECT "userId", role FROM member WHERE "organizationId" = ? ORDER BY "userId"')
       .bind(orgId).all<{ userId: string; role: string }>();
-    return { structuredContent: { members: results }, content: [{ type: "text", text: `Found ${results.length} company members.` }] };
+    return { structuredContent: { members: results }, content: [{ type: "text", text: results.length === 0 ? "No company members found." : results.map((member) => `User ID: ${member.userId} | Role: ${member.role}`).join("\n") }] };
   });
   return server;
 }

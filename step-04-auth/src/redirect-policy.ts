@@ -7,7 +7,8 @@ export function isAllowedRedirectUri(value: unknown): value is string {
     if (url.protocol === "https:") {
       // Match the original string as well as the parsed URL: no normalized
       // dot segments, encoded separators, extra ports, queries or subdomains.
-      return /^https:\/\/chatgpt\.com\/(?:connector\/oauth\/[A-Za-z0-9_-]+|connector_platform_oauth_redirect)$/.test(value);
+      return value === "https://claude.ai/api/mcp/auth_callback" ||
+        /^https:\/\/chatgpt\.com\/(?:connector\/oauth\/[A-Za-z0-9_-]+|connector_platform_oauth_redirect)$/.test(value);
     }
     return url.protocol === "http:" &&
       ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&

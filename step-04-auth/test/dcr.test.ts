@@ -23,6 +23,7 @@ async function register(redirects: unknown, ip = "198.51.100.10", extra: Record<
 it.each([
   "https://chatgpt.com/connector/oauth/test-connection_123",
   "https://chatgpt.com/connector_platform_oauth_redirect",
+  "https://claude.ai/api/mcp/auth_callback",
   "http://localhost:6274/oauth/callback",
   "http://127.0.0.1:6274/oauth/callback",
   "http://[::1]:6274/oauth/callback",
@@ -36,6 +37,14 @@ it.each([
 
 it.each([
   "https://evil.example/oauth/callback",
+  "https://other.example/api/mcp/auth_callback",
+  "https://claude.ai.evil.example/api/mcp/auth_callback",
+  "https://claude.ai/api/mcp/auth_callback/extra",
+  "https://claude.ai:443/api/mcp/auth_callback",
+  "https://claude.ai:444/api/mcp/auth_callback",
+  "http://claude.ai/api/mcp/auth_callback",
+  "https://claude.ai/api/mcp/auth_callback?next=https://evil.example",
+  "https://claude.ai/api/mcp/auth_callback#fragment",
   "https://chatgpt.com.evil.example/connector/oauth/id",
   "https://chatgpt.com/connector/oauth/",
   "https://chatgpt.com/connector/oauth/id/extra",
@@ -63,7 +72,8 @@ it.each([
 
 it("rejects a mixed allowlist, missing callbacks and disallowed logout redirects", async () => {
   const allowed = "https://chatgpt.com/connector_platform_oauth_redirect";
-  for (const list of [[allowed, "https://evil.example/callback"], [], null]) {
+  for (const list of [[allowed, "https://evil.example/callback"],
+    ["https://claude.ai/api/mcp/auth_callback", "https://claude.ai.evil.example/api/mcp/auth_callback"], [], null]) {
     expect((await register(list)).status).toBe(400);
   }
   expect((await register([allowed], undefined, { post_logout_redirect_uris: ["https://evil.example/logout"] })).status).toBe(400);

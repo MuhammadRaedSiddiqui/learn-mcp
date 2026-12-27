@@ -65,6 +65,12 @@ it("checks admin role on each call, including demotion and membership removal", 
   const allowed = await call("list_company_members", {}, admin);
   expect(allowed.isError).not.toBe(true);
   expect(allowed.structuredContent!.members).toHaveLength(2);
+  const members = allowed.structuredContent!.members as { userId: string; role: string }[];
+  const memberText = allowed.content.map(({ text }) => text).join("\n");
+  expect(memberText.split("\n")).toHaveLength(members.length);
+  for (const member of members) {
+    expect(memberText).toContain(`User ID: ${member.userId} | Role: ${member.role}`);
+  }
   await env.AUTH_DB.prepare('UPDATE member SET role = ? WHERE "userId" = ? AND "organizationId" = ?').bind("member", "user-a", "company-1").run();
   expect((await call("list_company_members", {}, admin)).isError).toBe(true);
   await env.AUTH_DB.prepare('DELETE FROM member WHERE "userId" = ? AND "organizationId" = ?').bind("user-a", "company-1").run();
