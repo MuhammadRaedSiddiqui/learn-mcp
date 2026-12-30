@@ -10,13 +10,13 @@ Added Claude's exact OAuth callback https://claude.ai/api/mcp/auth_callback to t
 
 The Worker is deployed. Its KV and D1 resources exist and are bound in wrangler.jsonc, remote migrations are applied, and the auth secret is set. MCP Inspector, ChatGPT and Claude have been tested live by hand as recorded below. No separate fetch service was built.
 
-The user's approved DCR-only instruction overrides the README's preferred CIMD configuration. The README and all other bootcamp-owned files remain unchanged.
+Claude and ChatGPT both use Dynamic Client Registration (DCR) on this deployment. A returning client can reuse its registration. The Step 04 README's “Configure Better Auth” prompt asks for cimd() with DCR as fallback. My implementation uses the fallback alone for the Workers compatibility reason below. The submission checklist asks for sign-in and own-note use in both clients. It does not list CIMD separately.
 
 2026-12-08: changed legacy to "stateless" so Inspector v2.18 can use MCP 2025-11-25, matching Step 03's compatibility mode while retaining token, audience and company checks; the Step 04 README does not require "reject".
 
 ## Why DCR, and when to revisit CIMD
 
-Better Auth requires a CIMD transport that resolves the hostname once, rejects special-use addresses, pins the approved address, preserves TLS hostname verification and refuses redirects. Checking DNS and then calling ordinary fetch is explicitly insufficient. Workers blocks outbound TCP connections to Cloudflare IPs, including ChatGPT's current addresses. That made the former direct-TLS implementation unsuitable for deployed ChatGPT CIMD.
+The former CIMD transport needed to resolve the hostname once, reject special-use addresses, pin the approved address, preserve TLS hostname verification and refuse redirects. Checking DNS and then calling ordinary fetch would lose that pinning. Workers blocks outbound TCP connections to Cloudflare IPs, which affected the ChatGPT endpoint during the earlier implementation.
 
 DCR removes the need to fetch a client metadata document. ChatGPT can discover the registration endpoint, register a client and reuse its generated client ID. Better Auth handles the authorization-code/S256 PKCE flow and resource-bound tokens. This keeps the Worker/D1 design and needs no additional service or credential.
 
@@ -51,9 +51,13 @@ Only these two packages were removed:
 
 Source searches and npm ls --all showed no other consumers before removal. npm install reported exactly two packages removed. Afterwards npm ls @better-auth/cimd ipaddr.js --all returned an empty tree, and neither package remains in the manifest or lockfile. Required Better Auth, MCP, JWT, organization, Zod and test tooling dependencies were retained. No unrelated package cleanup was performed.
 
-## Verification: actual output
+## Reproduce locally
 
-Fresh npm test and typecheck runs were performed inside step-04-auth/ for this documentation update, with no secret-file loading.
+From step-04-auth/ with dependencies installed, run `npm run typecheck`, then `npm test`. To repeat just the OAuth flows, run `npm test -- test/oauth-flow.test.ts`. Vitest uses emulated D1 and KV. The client callback URLs are test inputs and these tests do not drive the live client interfaces.
+
+## Previous local verification
+
+The following output records the earlier local run.
 
 ### Type check
 
@@ -102,6 +106,22 @@ These are my manual test results, separate from the automated local tests:
 - ChatGPT listed A's note. Screenshot: chatgpt.png.
 - Claude on the free plan, using automatic registration through DCR, listed and opened A's note after the Claude callback fix and the readable-text fix. Screenshot: claude.png.
 
+## Screenshot evidence
+
+Both clients use the same “Sign in to your notes” form. The two blank sign-in images are identical. The consent screens identify the requesting client and show the permissions before approval.
+
+| Client | Sign-in form | Consent screen | Own notes |
+| --- | --- | --- | --- |
+| Claude | [Sign in](claude-signin.png) | [Claude approval request](claude-consent.png) | [List and open a note](claude.png) |
+| ChatGPT | [Sign in](chatgpt-signin.png) | [ChatGPT approval request](chatgpt-consent.png) | [List notes](chatgpt.png) |
+
+## Reproduce in each client
+
+1. In Claude's Connectors or ChatGPT's Apps, open learn-mcp-step-04 at the URL above. Use an existing test account with a harmless note. Start Connect in a browser profile without a Worker session. If already linked, use the test connection's reconnect option to start OAuth again. A new chat alone can reuse an access token.
+2. Capture “Sign in to your notes” before entering credentials. Keep the Worker host and originating client visible together where possible. Save as `claude-signin.png` or `chatgpt-signin.png`. Crop out URL queries, account details, other tabs and chats.
+3. Sign in, choose the intended company if prompted, and review “Approve this connection” if shown. Approve only the expected client and return to its chat.
+4. Select learn-mcp-step-04 and ask “Use list_notes to show only my saved note titles. Do not create, edit or delete anything.” Compare with the expected test note.
+
 ## Known issues
 
 - On the first try, Create account or Sign in sometimes shows "Unauthorized" and works on the second click. Cause not investigated.
@@ -133,7 +153,7 @@ For future schema changes: npm run db:generate -- --output ./migrations/0003_des
 | chatgpt.png | Screenshot of the live ChatGPT test. |
 | claude.png | Screenshot of the live Claude test. |
 
-Worker binding types were regenerated by typecheck. This documentation update changes only NOTES.md; it does not change code, bootcamp-owned files, other steps or remote resources.
+The four local OAuth flows in test/oauth-flow.test.ts now exercise the company picker redirect, refusal of a non-member company, selection through Better Auth, fresh consent and the new token's company. Refreshing the original connection still preserves its first company. Type checking passed and all 103 tests in five files passed (82.57s). These local API checks are separate from the manual client evidence above.
 
 ## Reflection
 

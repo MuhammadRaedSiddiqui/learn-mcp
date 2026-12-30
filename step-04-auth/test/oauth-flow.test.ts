@@ -70,7 +70,32 @@ it.each([
   expect(Array.isArray(audience) ? audience : [audience]).toContain(`${origin}/mcp`);
   expect((await request("tools/list", {}, tokens.access_token)).status).toBe(200);
   await env.AUTH_DB.prepare('INSERT INTO member (id, "userId", "organizationId", role, "createdAt") VALUES (?, ?, ?, ?, ?)').bind(crypto.randomUUID(), userId, "company-2", "member", Date.now()).run();
-  await env.AUTH_DB.prepare('UPDATE session SET "activeOrganizationId" = ? WHERE "userId" = ?').bind("company-2", userId).run();
+  // A second connection must ask which membership to use, even with a valid session.
+  const reconnect = await fetcher(`/api/auth/oauth2/authorize?${query}`, { headers: { Cookie: cookie } });
+  expect(reconnect.status).toBe(302);
+  const picker = new URL(reconnect.headers.get("Location")!, origin);
+  expect(picker.pathname).toBe("/select-company");
+  const post = (path: string, body: Record<string, unknown>) => fetcher("/api/auth" + path, {
+    method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({ ...body, oauth_query: picker.search.slice(1) }),
+  });
+  expect([400, 403]).toContain((await post("/organization/set-active", { organizationId: "company-1" })).status);
+  expect((await post("/organization/set-active", { organizationId: "company-2" })).status).toBe(200);
+  const continued = await post("/oauth2/continue", { postLogin: true });
+  expect(continued.status).toBe(200);
+  const next = new URL((await continued.json<{ url: string }>()).url, origin);
+  expect(next.pathname).toBe("/consent");
+  const approval = await fetcher("/api/auth/oauth2/consent", {
+    method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({ accept: true, oauth_query: next.search.slice(1) }),
+  });
+  expect(approval.status).toBe(200);
+  const selectedCallback = new URL((await approval.json<{ url: string }>()).url);
+  const selected = await exchange({ grant_type: "authorization_code", code: selectedCallback.searchParams.get("code")!,
+    code_verifier: verifier, redirect_uri: redirectUri, resource: `${origin}/mcp` });
+  expect(claims(selected.access_token)[companyClaim]).toBe("company-2");
+  expect((await request("tools/list", {}, selected.access_token)).status).toBe(200);
+  // The first connection retains its original company on refresh.
   const refreshed = await exchange({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, resource: `${origin}/mcp` });
   expect(claims(refreshed.access_token)[companyClaim]).toBe(personal!.organizationId);
   expect((await request("tools/list", {}, refreshed.access_token)).status).toBe(200);
